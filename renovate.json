@@ -345,6 +345,11 @@
       "groupName": "velero"
     },
     {
+      "description": "Plugin v1.15 needs Velero 1.19; chart 12.2.x ships 1.18. Raise with the chart bump that moves Velero to 1.19. See docs/src/operations/backups.md.",
+      "matchPackageNames": ["velero/velero-plugin-for-aws"],
+      "allowedVersions": "<1.15"
+    },
+    {
       "matchPackageNames": ["shlinkio/shlink", "shlinkio/shlink-web-client"],
       "groupName": "shlink"
     },

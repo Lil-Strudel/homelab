@@ -223,6 +223,13 @@ Put `$BUCKET` into the `backupStorageLocation.bucket` field of
 (`sops platform/controllers/velero/secret.sops.yaml`), commit, then
 `flux reconcile kustomization infra-controllers --with-source`.
 
+## Plugin version
+
+`velero-plugin-for-aws` is released in step with Velero: plugin v1.14 pairs with Velero
+1.18, v1.15 with 1.19, and a mismatched pair is unsupported. The chart decides the Velero
+version, so `renovate.json` caps the plugin below v1.15 until a chart release moves Velero to
+1.19. Raise the cap in the same change that takes that chart bump.
+
 ## Health check
 
 ```bash
