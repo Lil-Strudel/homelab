@@ -1,0 +1,98 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recyclarr
+  namespace: media
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # a second server refuses to start on the same state directory
+  selector:
+    matchLabels:
+      app: recyclarr
+  template:
+    metadata:
+      labels:
+        app: recyclarr
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: recyclarr
+          image: ghcr.io/recyclarr/recyclarr:9.0.0
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: TZ
+              value: America/Denver
+            - name: RECYCLARR_CONFIG_DIR
+              value: /config
+            - name: RECYCLARR_STATE_DIR
+              value: /state
+            - name: RECYCLARR_DATA_DIR
+              value: /data
+            - name: RECYCLARR_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: media-api-keys
+                  key: RECYCLARR_API_KEY
+            - name: SONARR_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: media-api-keys
+                  key: SONARR_API_KEY
+            - name: RADARR_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: media-api-keys
+                  key: RADARR_API_KEY
+          ports:
+            - name: api
+              containerPort: 7982
+            - name: management
+              containerPort: 7983
+          startupProbe:
+            httpGet:
+              path: /livez
+              port: management
+            periodSeconds: 10
+            failureThreshold: 60 # no port opens until the first TRaSH guide download finishes
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: management
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: management
+            periodSeconds: 30
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: state
+              mountPath: /state
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: config
+          configMap:
+            name: recyclarr
+        - name: state
+          emptyDir: {}
+        - name: data
+          emptyDir: {}

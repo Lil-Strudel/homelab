@@ -18,7 +18,7 @@ is [Storage (ZFS)](./zfs.md). Versions of the pieces Renovate tracks through a c
 | Radarr | `radarr.lilstrudel.io` | Movies and anime movies |
 | Prowlarr | `prowlarr.lilstrudel.io` | Indexers, synced into Sonarr and Radarr |
 | Bazarr | `bazarr.lilstrudel.io` | Subtitles, written next to the media |
-| Recyclarr | — (CronJob) | Syncs TRaSH quality profiles, custom formats and naming daily |
+| Recyclarr | — (no ingress) | Syncs TRaSH quality profiles, custom formats and naming daily |
 | qBittorrent | `qbittorrent.lilstrudel.io` | Torrents, only through Mullvad |
 | SABnzbd | `sabnzbd.lilstrudel.io` | Usenet, off the VPN |
 | Byparr | — (in-cluster) | Cloudflare solver for Prowlarr and Suwayomi (FlareSolverr API) |
@@ -133,7 +133,7 @@ the Mullvad address appears.
 
 ## Quality profiles
 
-Recyclarr (`recyclarr/configmap.yaml`) syncs TRaSH profiles every night at 04:00, plus
+Recyclarr (`recyclarr/configmap.yaml`) syncs TRaSH profiles every night at 04:00 (`server.schedule.cron` in its `settings.yml`), plus
 TRaSH naming for Jellyfin. Each instance gets the same four profiles, chosen per title:
 
 | Profile | Sonarr (TRaSH base) | Radarr (TRaSH base) | Use for |
@@ -203,7 +203,7 @@ Do this once, in order, after the first reconcile.
 5. **Radarr.** The same, with `/data/media/movies` and `/data/media/anime-movies` and
    categories `movies` / `anime-movies`.
 6. **Recyclarr.** Run it once now instead of waiting for the night:
-   `kubectl -n media create job --from=cronjob/recyclarr recyclarr-manual`.
+   `kubectl -n media exec deploy/recyclarr -- recyclarr sync`.
 7. **Bazarr.** Connect Sonarr and Radarr by service name. Add providers. For anime, prefer
    the release's own subtitles; Bazarr is mostly for movies and TV.
 8. **Shoko.** Run the first-start wizard and log in to AniDB. Add import folders
@@ -398,17 +398,20 @@ A pod stuck in `ContainerCreating` with `device already mounted` is a volume fro
 class mounted twice; only `zfs-shared` volumes can be shared. See
 [Storage (ZFS)](./zfs.md#what-you-can-claim).
 
-Recyclarr skips an instance whose config fails validation and says why only at debug
-level, so a run that logs nothing for Sonarr or Radarr is a config error. Rerun it with
-debug output and look for `Invalid instances`:
+Recyclarr runs as a long-lived server since v9; the `recyclarr` CLI inside the pod is a
+client of it. It refuses to start on invalid YAML, and an unknown `trash_id` fails the sync
+rather than being skipped, so check the server log first, then preview what a sync would
+change:
 
 ```bash
-kubectl -n media get cronjob recyclarr -o json \
-  | jq '{apiVersion:"batch/v1",kind:"Job",metadata:{name:"recyclarr-debug",namespace:"media"},spec:(.spec.jobTemplate.spec | .template.spec.containers[0].args=["sync","--log","debug"])}' \
-  | kubectl apply -f -
-kubectl -n media logs -f job/recyclarr-debug | grep -A1 'Invalid instances'
-kubectl -n media delete job recyclarr-debug
+kubectl -n media logs deploy/recyclarr
+kubectl -n media exec deploy/recyclarr -- recyclarr sync --preview
 ```
+
+The server re-reads `recyclarr.yml` from the ConfigMap within a minute of a change;
+`settings.yml` is read only at start, so restart the Deployment after editing it. Its state
+directory is an `emptyDir`, so after a restart it re-adopts the profiles and custom formats
+by name.
 
 Sonarr searches anime one episode at a time, and a season search holds every episode's
 results until the season is done. A long, popular season returns over a thousand releases

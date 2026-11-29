@@ -11,6 +11,7 @@ stringData:
     SABNZBD_API_KEY: ENC[AES256_GCM,data:/YEVnigpQ7ttoQ5VELRC7baV1mD/b6j/ItTUWHTrP4Q=,iv:32VZgbQKkvfyoxlzMkX/uQA9btUyIjQGKXlKeE5Li7o=,tag:pvgG/DvHS7bdq4HccQrvXQ==,type:str]
     SABNZBD_NZB_KEY: ENC[AES256_GCM,data:fUP3PcbfRa8s2wkJ/ZEOFa/Hfpkl+Z3B1oazYmdatew=,iv:nop47NXr/XxyzppGxyfyHTTssW+DO85B+6JQi5Fk52o=,tag:QiugXCtOCC0100Qx/Rs1/Q==,type:str]
     SHELFMARK_API_KEY: ENC[AES256_GCM,data:MQWACv0TegO9YfBYNgazW4RjLrPGO7dbBdMUc1wb0nTZ7rq4N7FDBNyPfwToYZQM46UFuWwxf+qaJYGepujhDw==,iv:3Jes63gujIzcAE0JJkNWGLyB0fSbUWwWUxLP3Aj4x90=,tag:1iGbhvvc9kVBlPbf9WRiTg==,type:str]
+    RECYCLARR_API_KEY: ENC[AES256_GCM,data:1f+5FOKI9+4Y3T3s0GBh4pO5p0y6HAznjxxZcRAdn3qldUmbbXZNQCEJ7AYFUy5A,iv:YPhu8tjONmmzoOyh+krS0fhTn791igoiQS3lR9wPPFo=,tag:HL5vzfxKsDpx1K4TcEPoDA==,type:str]
 sops:
     age:
         - enc: |
@@ -32,6 +33,6 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age19etvk27ryx8ksye4r2pghvqd3ml2f6aqgrsahn5c2tm5hxq5ha8sj88fwd
     encrypted_regex: ^(data|stringData)$
-    lastmodified: "2026-11-22T20:23:58Z"
-    mac: ENC[AES256_GCM,data:57oJ6zRYorV3wO2zzXNKHM5Sdx7glY6NURzKc0dX5sIG0nh8TxBDV0qW/vxjedPzPGjB4gtg+FOkxPWHwVis3WWjafk0IJBlMYRi2hE5kV3o7D6pTDzIX7ncNqVVHaAMick/U6afgUP81l/68bduo6fwWGrNAoX4/Z1iwSCrWQ4=,iv:x/TNcjrUsUwszxaTBUA7hVJxZNiL7yu7isPP5i4xf0A=,tag:N/8zT9ov9W3ubNw/jdJAsQ==,type:str]
+    lastmodified: "2026-11-29T01:48:36Z"
+    mac: ENC[AES256_GCM,data:Uj1uD+9fk68r/BkLCF62y2YvZt4EO11lmDTtGeermEwoIpab/4h54EqnM7UMJlkpYa4Xw9adKsv1Vbz1eJhZC3R8Pz8O1AK0kL963u5cStNeZTDBXoZy09ItS+sPU3n1YQ6U1YHAkqlBJO1o2SmxR64WCObGbm5PcyoE8uNuJ1s=,iv:cMdS08RZ9fVR4Jp61bafhNf6WDtB5ydEKkAVg1Jrun0=,tag:i+ghGsZxHNs2x+nnqw+amQ==,type:str]
     version: 3.13.3
