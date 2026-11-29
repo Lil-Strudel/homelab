@@ -27,6 +27,7 @@ in lockstep, so the two never drift.
 | Grafana Alloy | `1.16.0` | `platform/controllers/alloy/helm-release.yaml` (chart version) |
 | prometheus-snmp-exporter | `9.21.1` | `platform/controllers/snmp-exporter/helm-release.yaml` (chart version) |
 | Intel device plugins operator | `0.37.2` | `platform/controllers/intel-device-plugins/helm-release.yaml` (chart version) |
+| Intel GPU plugin | `0.37.2` | `platform/configs/intel-device-plugins/gpu-device-plugin.yaml` (`spec.image` tag) |
 | CloudNativePG | `0.29.2` | `platform/controllers/cnpg/operator.yaml` (chart version) |
 | plugin-barman-cloud | `0.9.0` | `platform/controllers/cnpg/plugin-barman-cloud.yaml` (chart version) |
 | PostgreSQL | `19-standard-trixie` | `platform/configs/cnpg/image-catalog.yaml` (tag + digest) |

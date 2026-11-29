@@ -164,6 +164,29 @@ and check the `selinux_warning_controller_selinux_volume_conflict` metric before
 
 ## Upgrade log
 
+### 2026-11-28 — Talos 1.14.6 → 1.14.7
+
+A patch-only hop with `upgrade-nodes.sh`, run after the weekly Renovate merges and the Rook
+1.21.3 roll. Kubernetes stayed on 1.36.6. `talosctl` was the 1.14.5 client again; Arch had
+only packaged 1.14.6.
+
+| Step | Duration | Notes |
+| --- | --- | --- |
+| etcd snapshot | seconds | 3,826 keys, 185 MB |
+| makima-1 | ~3 min | |
+| makima-2, makima-3, rem-1..3 | ~2–2.5 min each | |
+| rem-4 | ~6 min, plus ~5 min for media pods | Jellyfin stayed `Pending`; see below |
+| `install.image` sync | seconds per node | No reboot |
+
+What went wrong or was learned:
+
+- **Jellyfin could not schedule after rem-4 rebooted**: rem-4 advertised
+  `gpu.intel.com/i915: 0`. Not Talos — the same day's operator bump to 0.37.2 had rebuilt the
+  plugin DaemonSet for the 0.37.2 plugin while the `GpuDevicePlugin` still ran the 0.37.1
+  image the webhook defaulted at creation, which found no `/host/sys/class/drm`. Jellyfin kept
+  its GPU until the reboot. The plugin image is now pinned and grouped with the operator; see
+  [Media node](../decisions/media-node.md#gpu-access).
+
 ### 2026-11-17 — Talos 1.14.5 → 1.14.6
 
 A patch-only hop with `upgrade-nodes.sh`, run after the weekly Renovate merges. Kubernetes

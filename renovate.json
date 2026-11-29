@@ -188,6 +188,20 @@
     },
     {
       "customType": "regex",
+      "managerFilePatterns": [
+        "/kubernetes/infrastructure/platform/configs/intel-device-plugins/gpu-device-plugin\\.yaml$/",
+        "/docs/src/reference/versions\\.md$/"
+      ],
+      "matchStrings": [
+        "image:\\s*intel/intel-gpu-plugin:(?<currentValue>[0-9.]+)",
+        "Intel GPU plugin \\| `(?<currentValue>[0-9.]+)`"
+      ],
+      "depNameTemplate": "intel/intel-gpu-plugin",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
       "managerFilePatterns": ["/docs/src/reference/versions\\.md$/"],
       "matchStrings": ["Loki \\| `(?<currentValue>[0-9.]+)`"],
       "depNameTemplate": "loki",
@@ -313,7 +327,7 @@
       "groupName": "zfs-localpv"
     },
     {
-      "matchPackageNames": ["intel-device-plugins-operator"],
+      "matchPackageNames": ["intel-device-plugins-operator", "intel/intel-gpu-plugin"],
       "groupName": "intel-device-plugins"
     },
     {

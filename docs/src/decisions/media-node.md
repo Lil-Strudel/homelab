@@ -53,6 +53,12 @@ in a privileged pod; the plugin injects the device properly and lets several pod
 it (`sharedDevNum`). A pod asks for `gpu.intel.com/i915: 1`. The operator lives in
 platform-controllers rather than core because its webhooks need cert-manager's CRDs.
 
+The plugin image is pinned in the `GpuDevicePlugin` and moves with the operator chart in one
+Renovate group. Left unset, the operator's webhook writes its own version into `spec.image`
+when the CR is created and never revisits it, and each operator release expects its own
+plugin: operator 0.37.2 mounts sysfs where only the 0.37.2 plugin looks, so the 0.37.1 plugin
+it kept running found no GPU and rem-4 advertised `gpu.intel.com/i915: 0`.
+
 Talos has no `render` group, but its udev rules already leave `renderD128` at `0666`,
 so pods need no `supplementalGroups`. The card is `card1`/`renderD128`; `card0` is the
 on-board Matrox, which has no render node.

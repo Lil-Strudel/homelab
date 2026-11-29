@@ -3,6 +3,7 @@ kind: GpuDevicePlugin
 metadata:
   name: gpu
 spec:
+  image: intel/intel-gpu-plugin:0.37.2 # the webhook defaults this only at creation; unpinned it stays on that day's version
   sharedDevNum: 4
   logLevel: 2
   nodeSelector:
