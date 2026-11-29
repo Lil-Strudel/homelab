@@ -29,7 +29,7 @@ in lockstep, so the two never drift.
 | Intel device plugins operator | `0.37.2` | `platform/controllers/intel-device-plugins/helm-release.yaml` (chart version) |
 | CloudNativePG | `0.29.2` | `platform/controllers/cnpg/operator.yaml` (chart version) |
 | plugin-barman-cloud | `0.9.0` | `platform/controllers/cnpg/plugin-barman-cloud.yaml` (chart version) |
-| PostgreSQL | `18-standard-trixie` | `platform/configs/cnpg/image-catalog.yaml` (tag + digest) |
+| PostgreSQL | `19-standard-trixie` | `platform/configs/cnpg/image-catalog.yaml` (tag + digest) |
 | mdBook | `v0.5.4` | `.github/workflows/docs.yml` (`MDBOOK_VERSION`) |
 | APC NMC3 firmware (Smart-UPS) | `2.5.5.1` | on each UPS card — not tracked by Renovate; see [UPS](../operations/ups.md#firmware) |
 | SMT1000 UPS firmware | `15.5` (ID1015) | on the UPS — not tracked by Renovate |
