@@ -202,9 +202,9 @@ Talos config scripts, and Flux. See [Operations → Secrets](./operations/secret
 
 ## Current scope
 
-The platform (Cilium, kube-vip, Rook-Ceph, cert-manager, Velero, observability) and four
-user-facing workloads — Vaultwarden, Shlink, Minecraft, Factorio — run on the cluster.
-Minecraft is a fleet rather than a single server: several worlds behind one router that
+The platform (Cilium, kube-vip, Rook-Ceph, cert-manager, Velero, observability) and the
+user-facing workloads — Vaultwarden, Shlink, Minecraft and the rest — run on the cluster.
+Minecraft is built as a fleet rather than a single server: worlds sit behind one router that
 wakes them on demand and scales them back to zero when idle.
 Their services are reachable from the Home and Management VLANs and over both WireGuard
 tunnels ([firewall matrix](./reference/network.md#firewall)); nothing is exposed to the

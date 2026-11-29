@@ -112,8 +112,8 @@ workload's own Service `ClusterIP`, put the pinned IP and the `cert-manager` ann
 the `Ingress`, and let it terminate TLS; in-cluster callers keep using the `ClusterIP`
 Service over cluster DNS. Internal-only is not a reason to skip this — DNS-01 issues
 without any inbound path, so plaintext buys nothing. Only a non-HTTP protocol, which an
-`Ingress` cannot carry, justifies exposing a `LoadBalancer` directly: Minecraft and
-Factorio on their game ports, `alloy-syslog` on UDP 514.
+`Ingress` cannot carry, justifies exposing a `LoadBalancer` directly: the Minecraft
+router on its game port, `alloy-syslog` on UDP 514.
 
 An `Ingress` naming a `ClusterIssuer` belongs in `infrastructure/platform/` or `apps/` —
 never `infrastructure/core/controllers/`, which reconciles before the issuers exist.

@@ -14,9 +14,7 @@ and how to get a world back.
 | Component | Shape | Role |
 | --- | --- | --- |
 | mc-router | `Deployment`, 2 replicas | The only entry point: `10.69.65.30:25565`. Routes on the handshake hostname and scales servers 0↔1 |
-| `survival-1` | `StatefulSet` | Paper survival. The **default route** — catches `mc.lilstrudel.io` and anything unmatched |
-| `survival-2` | `StatefulSet` | Paper survival at `survival-2.mc.lilstrudel.io` |
-| `cobblemon` | `StatefulSet` | The official Cobblemon Fabric modpack at `cobblemon.mc.lilstrudel.io` |
+| `survival` | `StatefulSet` | Paper survival. The **default route** — catches `mc.lilstrudel.io` and anything unmatched |
 
 Every server pod carries three containers: the server itself, an `mc-monitor` sidecar
 exporting player counts to VictoriaMetrics, and an `mc-backup` sidecar pushing restic
@@ -38,9 +36,9 @@ everything running permanently.
 
 Two consequences worth knowing:
 
-- **The first connect to a cold server is slow**, and slowest of all for Cobblemon, whose
-  measured first boot on an empty volume is around 14 minutes — scheduling, then the modpack
-  download, then world gen. Later wakes are about a minute. Each Service carries
+- **The first connect to a cold server is slow**: scheduling, then the server or modpack
+  download onto an empty volume, then world gen. A modpack's first boot has measured around
+  14 minutes; later wakes are about a minute. Each Service carries
   `mc-router.itzg.me/autoScaleWaitTimeout` sized for its own cold start; the default is 60
   seconds, which a modpack will never meet.
 - **Servers see mc-router's pod IP, not the player's.** Fine while this is LAN-only behind a
@@ -49,13 +47,11 @@ Two consequences worth knowing:
 ## Fleet capacity
 
 The three workers have roughly 15Gi allocatable each and carry about 10Gi of baseline
-requests, so only about 5Gi per node is free for Minecraft. A survival pod requests ~2.7Gi and
-Cobblemon requests ~5.2Gi, which means:
-
-- **Cobblemon fits only on a worker that no survival server is currently awake on.** If every
-  node is occupied it stays `Pending` and the waking player just waits — the symptom is a pod
-  in `Pending` with `Insufficient memory`, not an error anywhere in mc-router.
-- Two survival servers plus Cobblemon awake at once does not fit today.
+requests, so only about 5Gi per node is free for Minecraft. A survival pod requests ~2.7Gi,
+so each worker holds one awake server. A modpack server needing ~5Gi fits only on a worker
+with nothing else awake; if every node is occupied it stays `Pending` and the waking player
+just waits — the symptom is a pod in `Pending` with `Insufficient memory`, not an error
+anywhere in mc-router.
 
 This is the practical ceiling on how many servers can be *awake* together; it does not limit
 how many can exist, since sleeping servers request nothing. Growing the fleet past this means
@@ -84,7 +80,7 @@ Two rules the base enforces that a new overlay must not undo:
 > delete, so without it a careless `git rm` destroys the world and its RBD image.
 
 Renovate needs to know about any new pinned game version — a Paper `VERSION` is covered by the
-existing `papermc` manager's path glob only if the directory is named `survival-*`; anything
+existing `papermc` manager's path glob only if the directory is named `survival*`; anything
 else needs its own `customManagers` entry. See
 [Adding a Service](./adding-a-service.md#2-confirm-renovate-coverage).
 
@@ -102,7 +98,7 @@ Append the new UUID and commit. Use **UUIDs, not usernames** — a username list
 resolve names against Mojang on every start, which the egress policy does not allow.
 
 The file is a `configMapGenerator` input, so its content hash is part of every server's pod
-spec: changing it rolls all three servers. That is required, not incidental — the image only
+spec: changing it rolls every server. That is required, not incidental — the image only
 writes `whitelist.json` at startup, so a restart is the only way the change takes effect.
 
 ## Backups
@@ -131,7 +127,7 @@ custodian of the key to its own backups.
 ### Restoring a world
 
 ```bash
-kubectl -n minecraft scale statefulset survival-1-mc --replicas=0
+kubectl -n minecraft scale statefulset survival-mc --replicas=0
 ```
 
 Then run a throwaway pod from the `itzg/mc-backup` image with the same PVC and secret attached,

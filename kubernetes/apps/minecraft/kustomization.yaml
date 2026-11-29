@@ -8,9 +8,7 @@ resources:
   - scrape.yaml
   - dashboard.yaml
   - router
-  - servers/survival-1
-  - servers/survival-2
-  - servers/cobblemon
+  - servers/survival
 configMapGenerator:
   - name: mc-common
     namespace: minecraft

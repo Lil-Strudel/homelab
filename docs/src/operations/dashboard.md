@@ -12,19 +12,19 @@ what is on it, and why some tiles have a status dot and others do not.
 
 | Section | Covers |
 | --- | --- |
-| Applications | Vaultwarden, Immich, Ovumcy, Shlink, the Shlink admin UI, RustDesk, Dashy itself |
+| Applications | Vaultwarden, Immich, Ovumcy, Shlink, the Shlink admin UI, Dashy itself |
 | Media | Jellyfin, Seerr, Kavita, Audiobookshelf, Jellystat |
 | Media Management | The arrs, Shoko, Shelfmark, Suwayomi, the download clients, qbit_manage, Cleanuparr |
 | Home Automation | Home Assistant, Zigbee2MQTT, Z-Wave JS UI |
 | Observability | Grafana, VictoriaMetrics, Loki, the two Alloy endpoints, the syslog sink |
 | Storage | The Ceph dashboard and the NAS |
-| Games | mc-router, the three Minecraft servers, Factorio |
+| Games | mc-router and each Minecraft server |
 | Network | Router, both switches, both access points, the WireGuard endpoint |
 | Cluster | The Kubernetes API VIP and all six Talos nodes |
 | Out-of-band | PiKVM, KVM switch, UPS |
 | Documentation | The repository and the reference pages |
 
-Tiles whose endpoint is not HTTP — a Minecraft or Factorio address, a node's Talos API, the
+Tiles whose endpoint is not HTTP — a Minecraft address, a node's Talos API, the
 syslog sink — open nothing. They are `target: clipboard`, so clicking copies the endpoint
 instead of handing the browser a URL it cannot follow.
 
@@ -50,7 +50,7 @@ leave through an Ingress and come back.
 Five endpoints are probed: Grafana, VictoriaMetrics, Loki, `alloy-syslog`, and the Ceph
 dashboard. Everything else is deliberately left unchecked:
 
-- **Vaultwarden, Ovumcy, Shlink, Minecraft, Factorio** each run their own default-deny policy.
+- **Vaultwarden, Ovumcy, Shlink, Minecraft** each run their own default-deny policy.
   Probing them would mean widening those policies to admit a dashboard — a new allowed
   flow into a password vault in exchange for a status dot.
 - **Network gear, nodes, and out-of-band devices** sit on Management and Trusted, which

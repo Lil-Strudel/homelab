@@ -16,8 +16,8 @@ spec:
             - name: MEMORY
               value: 2G
             - name: MOTD
-              value: "§3LilStrudel.io §7— §bthe second world§r\n§7A fresh start. §4❤"
+              value: "§3LilStrudel.io§r\n§7A world for friends. §4❤"
         - name: mc-backup
           env:
             - name: RESTIC_REPOSITORY
-              value: "s3:s3.us-west-2.amazonaws.com/homelab-backups-827aa035/minecraft/survival-2"
+              value: "s3:s3.us-west-2.amazonaws.com/homelab-backups-827aa035/minecraft/survival"

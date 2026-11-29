@@ -12,8 +12,8 @@ spec:
       path: /metrics
       interval: 30s
       relabelConfigs:
-        # mc-monitor probes 127.0.0.1 in every pod, so server_host is identical across all
-        # three — the Service name is the only thing that tells the worlds apart.
+        # mc-monitor probes 127.0.0.1 in every pod, so server_host is identical across every
+        # pod — the Service name is the only thing that tells the worlds apart.
         - sourceLabels: [__meta_kubernetes_service_name]
           targetLabel: mc_server
 ---

@@ -131,11 +131,9 @@ locals {
     "vault.lilstrudel.io"          = { ip = "10.69.65.20", zone = local.domain, expose = null }
     "dashy.lilstrudel.io"          = { ip = "10.69.65.24", zone = local.domain, expose = null }
     "immich.lilstrudel.io"         = { ip = "10.69.65.25", zone = local.domain, expose = null }
-    "rustdesk.lilstrudel.io"       = { ip = "10.69.65.26", zone = local.domain, expose = null }
     "period.lilstrudel.io"         = { ip = "10.69.65.27", zone = local.domain, expose = null }
     "ceph.lilstrudel.io"           = { ip = "10.69.65.10", zone = local.domain, expose = null }
     "mc.lilstrudel.io"             = { ip = "10.69.65.30", zone = local.domain, expose = null, match_subdomain = true }
-    "factorio.lilstrudel.io"       = { ip = "10.69.65.31", zone = local.domain, expose = null }
     "grafana.lilstrudel.io"        = { ip = "10.69.65.40", zone = local.domain, expose = null }
     "loki.lilstrudel.io"           = { ip = "10.69.65.41", zone = local.domain, expose = null }
     "vmsingle.lilstrudel.io"       = { ip = "10.69.65.42", zone = local.domain, expose = null }

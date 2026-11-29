@@ -31,7 +31,6 @@ silently, because a name that matches no volume is simply never copied:
 | `immich` | `library` | `immich-library` | the photo and video library |
 | `vaultwarden` | `data` | `vaultwarden-data` | attachments, icons, the RSA keypair |
 | `grafana` | `storage` | `grafana` | the Grafana database — dashboards and users |
-| `factorio` | `data` | `factorio-data` | saves, mods, server settings |
 | `media` | `config` | `<app>-config` | each media app's settings and database (Jellyfin, the arrs, qBittorrent, SABnzbd, Shoko, Seerr, Kavita, Komf, Shelfmark, qbit_manage, Cleanuparr) |
 | `media` | `config`, `metadata` | `audiobookshelf-config`, `audiobookshelf-metadata` | Audiobookshelf's database, covers and backups |
 | `media` | `data-dir` | `suwayomi-data` | Suwayomi's library database and extensions |

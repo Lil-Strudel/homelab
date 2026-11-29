@@ -50,11 +50,6 @@ data:
             description: Short-link management UI, internal-only permanently
             icon: mdi-link-plus
             url: https://admin.16e.link
-          - title: RustDesk
-            description: Remote desktop ID and relay server, no web UI — set rustdesk.lilstrudel.io as ID Server in the client
-            icon: mdi-monitor-share
-            url: rustdesk.lilstrudel.io
-            target: clipboard
           - title: Dashy
             description: This dashboard
             icon: mdi-view-dashboard
@@ -203,25 +198,10 @@ data:
             icon: mdi-minecraft
             url: mc.lilstrudel.io
             target: clipboard
-          - title: survival-1
+          - title: survival
             description: Paper survival, the default route for mc.lilstrudel.io
             icon: mdi-minecraft
             url: mc.lilstrudel.io
-            target: clipboard
-          - title: survival-2
-            description: Paper survival
-            icon: mdi-minecraft
-            url: survival-2.mc.lilstrudel.io
-            target: clipboard
-          - title: cobblemon
-            description: Cobblemon Fabric modpack, cold start takes about 14 minutes
-            icon: mdi-minecraft
-            url: cobblemon.mc.lilstrudel.io
-            target: clipboard
-          - title: Factorio
-            description: UDP 34197 on 10.69.65.31
-            icon: mdi-factory
-            url: factorio.lilstrudel.io:34197
             target: clipboard
 
       - name: Network

@@ -1,9 +1,0 @@
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: data
-  namespace: minecraft
-spec:
-  resources:
-    requests:
-      storage: 25Gi
