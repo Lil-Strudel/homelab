@@ -18,6 +18,7 @@ spec:
         app: shoko
     spec:
       automountServiceAccountToken: false
+      enableServiceLinks: false # the shoko Service's injected SHOKO_PORT=tcp://… breaks Shoko 6, which reads SHOKO_* as settings
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
