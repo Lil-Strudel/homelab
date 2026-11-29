@@ -357,7 +357,17 @@
       "groupName": "cnpg"
     },
     {
+      "description": "ghcr.io holds 30k+ immich commit and PR tags, more than Renovate pages through, so release tags are looked up on GitHub instead.",
+      "matchDepNames": [
+        "ghcr.io/immich-app/immich-server",
+        "ghcr.io/immich-app/immich-machine-learning"
+      ],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "immich-app/immich"
+    },
+    {
       "matchPackageNames": [
+        "immich-app/immich",
         "ghcr.io/immich-app/immich-server",
         "ghcr.io/immich-app/immich-machine-learning",
         "ghcr.io/tensorchord/vchord-scratch"
