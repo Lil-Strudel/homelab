@@ -48,12 +48,13 @@ spec:
               protocol: UDP
             - port: "9001"
               protocol: TCP
-    # AniDB images and title dumps, TMDB, and the web UI's GitHub releases.
+    # AniDB images and title dumps, TMDB, the plugin catalogs, and the web UI's GitHub releases.
     - toFQDNs:
         - matchName: "anidb.net"
         - matchPattern: "*.anidb.net"
         - matchName: "api.themoviedb.org"
         - matchName: "image.tmdb.org"
+        - matchName: "shokoanime.com"
         - matchName: "github.com"
         - matchName: "api.github.com"
         - matchPattern: "*.githubusercontent.com"
