@@ -26,7 +26,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: passwd
-          image: eclipse-mosquitto:2.1.2-alpine
+          image: eclipse-mosquitto:2.1.4-alpine
           command:
             - /bin/sh
             - -ec
@@ -47,7 +47,7 @@ spec:
               mountPath: /mosquitto/passwd
       containers:
         - name: mosquitto
-          image: eclipse-mosquitto:2.1.2-alpine
+          image: eclipse-mosquitto:2.1.4-alpine
           command: ["mosquitto", "-c", "/mosquitto/config/mosquitto.conf"]
           securityContext:
             allowPrivilegeEscalation: false
