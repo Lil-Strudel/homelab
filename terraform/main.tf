@@ -18,7 +18,7 @@ terraform {
     }
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 6.73"
+      version = "~> 6.74"
     }
     random = {
       source  = "hashicorp/random"

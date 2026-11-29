@@ -24,7 +24,7 @@ provider "registry.terraform.io/carlpett/sops" {
 
 provider "registry.terraform.io/hashicorp/aws" {
   version     = "6.74.0"
-  constraints = "~> 6.73"
+  constraints = "~> 6.74"
   hashes = [
     "h1:0SZjwQ8i6mH+BQ3bTrXT2tHpJeRWnUcN88Zb10/Y8HQ=",
     "h1:1PHd6TdymNWY1Jmwpuu8z8WqlZezOCVz6B9amO6ElWk=",
