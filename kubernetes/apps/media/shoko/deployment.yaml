@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: shoko
-          image: ghcr.io/shokoanime/server:v5.3.3
+          image: ghcr.io/shokoanime/server:v6.0.0
           # The image's entrypoint needs root for usermod, chown and gosu. Exit code 140 is
           # Shoko asking for a restart, which the kubelet does anyway.
           command: ["/bin/sh", "-c", "mkdir -p \"$SHOKO_HOME\" && exec /usr/src/app/build/Shoko.CLI --restart-enabled"]
