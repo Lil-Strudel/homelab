@@ -59,11 +59,12 @@ spec:
         - ports:
             - port: "7878"
               protocol: TCP
-    # TMDB for discovery and artwork, and the version check.
+    # TMDB for discovery and artwork, the version check, and the Anime-List mapping the Jellyfin sync needs.
     - toFQDNs:
         - matchName: "api.themoviedb.org"
         - matchName: "image.tmdb.org"
         - matchName: "api.github.com"
+        - matchName: "raw.githubusercontent.com"
       toPorts:
         - ports:
             - port: "443"
