@@ -357,6 +357,12 @@
       "groupName": "cnpg"
     },
     {
+      "description": "Immich's catalog entry stays on 18 until VectorChord ships a pg19 build; only its digest moves. See docs/src/operations/postgres.md.",
+      "matchPackageNames": ["ghcr.io/cloudnative-pg/postgresql"],
+      "matchCurrentValue": "/^18-/",
+      "allowedVersions": "/^18-/"
+    },
+    {
       "description": "ghcr.io holds 30k+ immich commit and PR tags, more than Renovate pages through, so release tags are looked up on GitHub instead.",
       "matchDepNames": [
         "ghcr.io/immich-app/immich-server",

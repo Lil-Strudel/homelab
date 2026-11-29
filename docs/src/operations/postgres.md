@@ -36,7 +36,7 @@ pods.
 | | |
 | --- | --- |
 | Instances | 2 — a primary and one streaming replica, on different nodes via `enablePodAntiAffinity` |
-| Image | `ClusterImageCatalog` `postgresql-standard-trixie`, major 18, digest-pinned |
+| Image | `ClusterImageCatalog` `postgresql-standard-trixie`, digest-pinned: major 19, except Immich on 18 (see [Major upgrades](#major-upgrades)) |
 | Storage | `ceph-block` (RWO, 3× replicated), no separate `walStorage` |
 | Backups | barman-cloud plugin → AWS S3 under `cnpg/<app>/` |
 
@@ -50,7 +50,7 @@ cannot be undone once set, so the simple layout is the right default.
 
 ### Extensions come from a mounted image, not a rebuilt operand
 
-Every cluster runs the same digest-pinned `postgresql-standard-trixie` image. When an app
+Every cluster runs a digest-pinned image from the same `postgresql-standard-trixie` catalog. When an app
 needs an extension that image does not carry, the extension is mounted into the pod as an
 image volume rather than baked into a replacement operand image — `spec.postgresql.extensions`
 names an image holding just the extension, plus the paths inside it where the `.so` and the
@@ -186,8 +186,46 @@ spec:
         name: barman-cloud.cloudnative-pg.io
         parameters:
           barmanObjectName: <app>-backup
-          serverName: <app>-pg
+          serverName: <app>-pg19   # the cluster's current serverName; Immich's is still the default, immich-pg
 ```
 
 Bring it up under a different `metadata.name`, verify the data, then repoint the app's
 Secret references at the new cluster.
+
+## Major upgrades
+
+Majors are upgraded in place, offline, by CloudNativePG: it stops every instance, runs
+`pg_upgrade --link` in a Job on the primary's volume, then re-clones the replica. The
+cluster is down for the length of the Job — seconds to minutes at these sizes.
+
+Renovate's major PR for `ghcr.io/cloudnative-pg/postgresql` **must not be merged as-is**.
+It rewrites the catalog entry's tag but leaves its `major:` key, so the operator would start
+the old data directory on the new binaries. Close it and do the upgrade by hand, in one
+commit:
+
+1. Add the new major as a **second** entry in the `ClusterImageCatalog`; keep the old one
+   until no cluster references it.
+2. On each `Cluster`, bump `imageCatalogRef.major` **and** set the barman plugin's
+   `serverName` to `<app>-pg<major>`. `pg_upgrade` creates a new system ID and restarts the
+   timeline at 1, so the new major must archive under a fresh path or it overwrites the old
+   major's timeline-1 WAL. The old path stays as the pre-upgrade recovery point.
+3. Take an on-demand `Backup` of each cluster just before pushing.
+
+After the push, per cluster:
+
+```bash
+kubectl -n <app> get cluster <app>-pg -w          # until "Cluster in healthy state", 2/2; PRIMARY names <primary>
+kubectl -n <app> exec <primary> -c postgres -- psql -tAc 'SELECT version()'
+kubectl -n <app> exec <primary> -c postgres -- vacuumdb --all --analyze-in-stages
+```
+
+`pg_upgrade` does not carry optimizer statistics over, hence the `ANALYZE`. Then take a new
+`Backup`: pre-upgrade backups cannot recover across the major boundary, so the new major
+has no recovery point until one completes. If the Job fails, revert `major:` (and
+`serverName`) and the operator restarts the cluster on the old binaries; the old data
+directory is untouched until the upgrade succeeds.
+
+**Immich stays on 18** until `ghcr.io/tensorchord/vchord-scratch` publishes a `pg19-` build.
+A major upgrade needs the extension for both the source and the target major. A
+`packageRules` entry in `renovate.json` keeps Renovate from moving that catalog entry off
+18.

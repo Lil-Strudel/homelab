@@ -9,7 +9,7 @@ spec:
     apiGroup: postgresql.cnpg.io
     kind: ClusterImageCatalog
     name: postgresql-standard-trixie
-    major: 18
+    major: 19
   storage:
     storageClass: ceph-block
     size: 5Gi
@@ -28,6 +28,7 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: shlink-backup
+        serverName: shlink-pg19
   resources:
     requests:
       cpu: 100m
