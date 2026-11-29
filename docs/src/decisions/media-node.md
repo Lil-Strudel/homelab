@@ -59,6 +59,17 @@ when the CR is created and never revisits it, and each operator release expects 
 plugin: operator 0.37.2 mounts sysfs where only the 0.37.2 plugin looks, so the 0.37.1 plugin
 it kept running found no GPU and rem-4 advertised `gpu.intel.com/i915: 0`.
 
+The operator also never updates the volumes of a DaemonSet it already created: on a CR or
+operator change it patches only the image, args, node selector and tolerations. When a
+release changes the plugin's mounts (0.37.2 swapped the `/sys/class/drm` and `/dev/dri`
+hostPaths for `/dev` at `/host/dev`), the old mounts stay and the plugin still finds nothing.
+Delete the DaemonSet and the operator recreates it from its current template:
+
+```bash
+kubectl -n intel-device-plugins delete ds intel-gpu-plugin-gpu
+kubectl get node rem-4 -o jsonpath='{.status.allocatable.gpu\.intel\.com/i915}'   # 4
+```
+
 Talos has no `render` group, but its udev rules already leave `renderD128` at `0666`,
 so pods need no `supplementalGroups`. The card is `card1`/`renderD128`; `card0` is the
 on-board Matrox, which has no render node.
