@@ -15,6 +15,13 @@ spec:
         - ports:
             - port: "8084"
               protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            app: streusel
+      toPorts:
+        - ports:
+            - port: "8084"
+              protocol: TCP
   egress:
     - toEndpoints:
         - matchLabels:

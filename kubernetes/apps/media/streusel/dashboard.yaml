@@ -1,0 +1,95 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: streusel-dashboard
+  namespace: media
+  labels:
+    grafana_dashboard: "1"
+data:
+  streusel.json: |
+    {
+      "title": "Streusel",
+      "uid": "streusel",
+      "tags": ["media", "streusel"],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "refresh": "1m",
+      "time": { "from": "now-24h", "to": "now" },
+      "panels": [
+        {
+          "type": "stat",
+          "title": "Discord gateway",
+          "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+          "datasource": { "type": "prometheus", "uid": "VictoriaMetrics" },
+          "targets": [{ "refId": "A", "expr": "max(streusel_discord_gateway_connected)" }],
+          "fieldConfig": { "defaults": { "mappings": [{ "type": "value", "options": { "0": { "text": "down", "color": "red" }, "1": { "text": "up", "color": "green" } } }] } }
+        },
+        {
+          "type": "stat",
+          "title": "Model spend today",
+          "gridPos": { "h": 4, "w": 5, "x": 4, "y": 0 },
+          "datasource": { "type": "prometheus", "uid": "VictoriaMetrics" },
+          "targets": [{ "refId": "A", "expr": "sum(increase(streusel_llm_cost_micros_total[24h])) / 1e6" }],
+          "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 2 } }
+        },
+        {
+          "type": "stat",
+          "title": "Open requests",
+          "gridPos": { "h": 4, "w": 5, "x": 9, "y": 0 },
+          "datasource": { "type": "prometheus", "uid": "VictoriaMetrics" },
+          "targets": [{ "refId": "A", "expr": "sum(streusel_requests_active)" }]
+        },
+        {
+          "type": "stat",
+          "title": "Refused tool calls (24h)",
+          "gridPos": { "h": 4, "w": 5, "x": 14, "y": 0 },
+          "datasource": { "type": "prometheus", "uid": "VictoriaMetrics" },
+          "targets": [{ "refId": "A", "expr": "sum(increase(streusel_permission_denied_total[24h])) or vector(0)" }]
+        },
+        {
+          "type": "timeseries",
+          "title": "Open requests by stage",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+          "datasource": { "type": "prometheus", "uid": "VictoriaMetrics" },
+          "targets": [{ "refId": "A", "expr": "sum by (stage) (streusel_requests_active)", "legendFormat": "{{stage}}" }]
+        },
+        {
+          "type": "timeseries",
+          "title": "Agent turns by outcome",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+          "datasource": { "type": "prometheus", "uid": "VictoriaMetrics" },
+          "targets": [{ "refId": "A", "expr": "sum by (outcome) (increase(streusel_agent_turns_total[1h]))", "legendFormat": "{{outcome}}" }]
+        },
+        {
+          "type": "timeseries",
+          "title": "Tool calls by outcome",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+          "datasource": { "type": "prometheus", "uid": "VictoriaMetrics" },
+          "targets": [{ "refId": "A", "expr": "sum by (tool, outcome) (increase(streusel_tool_calls_total[1h]))", "legendFormat": "{{tool}} {{outcome}}" }]
+        },
+        {
+          "type": "timeseries",
+          "title": "Media app errors and latency (p90)",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+          "datasource": { "type": "prometheus", "uid": "VictoriaMetrics" },
+          "targets": [
+            { "refId": "A", "expr": "sum by (app) (rate(streusel_upstream_requests_total{code!~\"2..\"}[5m]))", "legendFormat": "{{app}} errors/s" },
+            { "refId": "B", "expr": "histogram_quantile(0.9, sum by (app, le) (rate(streusel_upstream_duration_seconds_bucket[5m])))", "legendFormat": "{{app}} p90 s" }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Model tokens",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 20 },
+          "datasource": { "type": "prometheus", "uid": "VictoriaMetrics" },
+          "targets": [{ "refId": "A", "expr": "sum by (type) (increase(streusel_llm_tokens_total[1h]))", "legendFormat": "{{type}}" }]
+        },
+        {
+          "type": "timeseries",
+          "title": "Background jobs",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 20 },
+          "datasource": { "type": "prometheus", "uid": "VictoriaMetrics" },
+          "targets": [{ "refId": "A", "expr": "sum by (kind, outcome) (increase(streusel_job_runs_total[1h]))", "legendFormat": "{{kind}} {{outcome}}" }]
+        }
+      ]
+    }

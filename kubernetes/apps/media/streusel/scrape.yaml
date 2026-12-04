@@ -1,0 +1,13 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMServiceScrape
+metadata:
+  name: streusel
+  namespace: media
+spec:
+  selector:
+    matchLabels:
+      app: streusel
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s

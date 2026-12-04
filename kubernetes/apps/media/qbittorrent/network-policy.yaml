@@ -19,7 +19,7 @@ spec:
         - matchExpressions:
             - key: app
               operator: In
-              values: [sonarr, radarr, prowlarr, qbit-manage, cleanuparr, shelfmark]
+              values: [sonarr, radarr, prowlarr, qbit-manage, cleanuparr, shelfmark, streusel]
       toPorts:
         - ports:
             - port: "8080"

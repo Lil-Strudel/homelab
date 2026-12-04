@@ -19,7 +19,7 @@ spec:
         - matchExpressions:
             - key: app
               operator: In
-              values: [komf]
+              values: [komf, streusel]
       toPorts:
         - ports:
             - port: "5000"

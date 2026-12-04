@@ -19,7 +19,7 @@ spec:
         - matchExpressions:
             - key: app
               operator: In
-              values: [jellyfin]
+              values: [jellyfin, streusel]
       toPorts:
         - ports:
             - port: "5055"
@@ -38,6 +38,13 @@ spec:
           rules:
             dns:
               - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            app: streusel
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
     - toEndpoints:
         - matchLabels:
             app: jellyfin

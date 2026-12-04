@@ -1,0 +1,23 @@
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: streusel-backup
+  namespace: media
+spec:
+  retentionPolicy: 30d
+  configuration:
+    destinationPath: s3://homelab-backups-827aa035/cnpg/streusel
+    s3Credentials:
+      accessKeyId:
+        name: streusel-pg-backup
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: streusel-pg-backup
+        key: ACCESS_SECRET_KEY
+      region:
+        name: streusel-pg-backup
+        key: AWS_REGION
+    wal:
+      compression: gzip
+    data:
+      compression: gzip

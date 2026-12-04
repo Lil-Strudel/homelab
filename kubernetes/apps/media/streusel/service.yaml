@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: streusel
+  namespace: media
+  labels:
+    app: streusel
+spec:
+  type: ClusterIP
+  selector:
+    app: streusel
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+    - name: metrics
+      port: 9090
+      targetPort: metrics
