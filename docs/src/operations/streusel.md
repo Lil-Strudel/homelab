@@ -69,7 +69,7 @@ without touching anything else:
 | `ANTHROPIC_API_KEY` | A key in its own Anthropic workspace with a spend limit |
 | `SEERR_EMAIL`, `SEERR_PASSWORD` | A local Seerr user, `streusel`, with *Request* and *Manage Requests* |
 | `QBITTORRENT_USERNAME`, `QBITTORRENT_PASSWORD` | qBittorrent's WebUI login |
-| `KAVITA_API_KEY` | A Kavita user `streusel` without admin rights → User settings → API key |
+| `KAVITA_API_KEY` | A Kavita user `streusel` with the Admin role, which Kavita requires to start a library scan → User settings → API key |
 | `JELLYFIN_API_KEY` | Jellyfin → Dashboard → API Keys → `streusel` |
 | `WEBHOOK_SECRET_SONARR`, `_RADARR`, `_SEERR`, `_JELLYFIN` | Generated; one per sender so each can be rotated alone |
 | `ACTION_HMAC_KEY` | Generated; signs the admin's Confirm buttons |
