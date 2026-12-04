@@ -67,7 +67,7 @@ without touching anything else:
 | `DISCORD_TOKEN` | Discord developer portal → the `streusel` application → Bot → Reset Token. Turn on the *Message Content* intent on the same page. |
 | `DISCORD_GUILD_ID`, `DISCORD_ADMIN_ID`, `DISCORD_*_CHANNEL_ID`, `DISCORD_*_ROLE_ID` | Discord with Developer Mode on: right-click → Copy ID |
 | `ANTHROPIC_API_KEY` | A key in its own Anthropic workspace with a spend limit |
-| `SEERR_EMAIL`, `SEERR_PASSWORD` | A local Seerr user, `streusel`, with *Request* and *Manage Requests* |
+| `SEERR_EMAIL`, `SEERR_PASSWORD` | A local Seerr user, `streusel`, with *Request*, *Manage Requests* and *Manage Users*. Seerr needs both Manage permissions to request on someone's behalf, and *Manage Users* to read the Discord ID `/link` matches |
 | `QBITTORRENT_USERNAME`, `QBITTORRENT_PASSWORD` | qBittorrent's WebUI login |
 | `KAVITA_API_KEY` | A Kavita user `streusel` with the Admin role, which Kavita requires to start a library scan → User settings → API key |
 | `JELLYFIN_API_KEY` | Jellyfin → Dashboard → API Keys → `streusel` |
