@@ -30,6 +30,7 @@ is [Storage (ZFS)](./zfs.md). Versions of the pieces Renovate tracks through a c
 | Shelfmark | `shelfmark.lilstrudel.io` | Ebook and audiobook search and downloads |
 | Suwayomi | `suwayomi.lilstrudel.io` | Manga and webtoon sources; downloads CBZs for Kavita |
 | Jellystat | `jellystat.lilstrudel.io` | Jellyfin watch history and stats, on its own CNPG cluster |
+| Streusel | — (Discord only) | The Discord bot that requests and follows media for household and friends; see [Streusel](./streusel.md) |
 
 Every hostname is internal: a pinned IP in the `10.69.65.50`–`.65` media band in
 `local.services`, reachable from the Home VLAN and WireGuard.
@@ -64,6 +65,7 @@ paths Jellyfin must resolve.
 | kavita | `/data/media` | read-only |
 | audiobookshelf | `/data/media` | read-write (podcast downloads) |
 | suwayomi | `/data/media/manga` (as its downloads folder) | read-write |
+| streusel | `/data/media/books` | read-write (epub metadata fixes) |
 
 App configuration lives on per-app PVCs on the `zfs` class, opted into Velero. `/data` is
 deliberately not backed up; see [Decisions → Media Node](../decisions/media-node.md).
@@ -77,6 +79,7 @@ deliberately not backed up; see [Decisions → Media Node](../decisions/media-no
 | `suwayomi` | Login for the Suwayomi UI | Generated; read it with `sops -d` |
 | `komf` | Kavita API key | Kavita → User settings → API key, after Kavita's first start |
 | `jellystat` | `JWT_SECRET` | Generated |
+| `streusel`, `streusel-pg-backup` | Streusel's own credentials and its backup key | See [Streusel → Secrets](./streusel.md#secrets) |
 | `jellystat-pg-backup` | S3 credentials for barman | `terraform output -json cnpg_access_key_ids` / `cnpg_secret_access_keys`, key `jellystat` |
 
 Fill a placeholder without writing plaintext to disk:

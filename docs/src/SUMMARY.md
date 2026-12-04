@@ -30,6 +30,7 @@
 - [Applications](./operations/applications.md)
 - [Media](./operations/media.md)
 - [Shelfmark Agent](./operations/shelfmark-agent.md)
+- [Streusel (Discord bot)](./operations/streusel.md)
 - [Home Automation](./operations/home-automation.md)
 - [Dashboard (Dashy)](./operations/dashboard.md)
 - [UPS (APC NMC3)](./operations/ups.md)

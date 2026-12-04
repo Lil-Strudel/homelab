@@ -1,5 +1,8 @@
 # Shelfmark Agent
 
+[Streusel](./streusel.md) runs these steps in code for anyone on Discord, including step 7's
+metadata fix, so this page is for driving Shelfmark by hand or from another agent.
+
 These are instructions for an AI agent that downloads books through
 [Shelfmark](./media.md). They are written for a small model, so every step is a command to
 copy and the checks are done by the commands, not by judgement. Give the agent this page as
