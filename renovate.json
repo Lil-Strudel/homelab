@@ -421,6 +421,11 @@
       "dependencyDashboardApproval": true
     },
     {
+      "description": "Streusel is built from its own repo; a release should reach a PR here right away rather than on Monday.",
+      "matchPackageNames": ["ghcr.io/lil-strudel/streusel"],
+      "schedule": ["at any time"]
+    },
+    {
       "matchManagers": ["terraform"],
       "rangeStrategy": "bump"
     }
