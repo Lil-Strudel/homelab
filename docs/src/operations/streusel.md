@@ -10,10 +10,10 @@ other app image.
 ## What it does
 
 - `/request`, `/status` and buttons call the bot's tools directly, with no model involved.
-  Messages that mention Streusel, and DMs, go to a model, which calls the same tools. Messages
-  without a mention never reach the model.
+  Mentions, DMs and messages in her threads go to a model, which calls the same tools. Other
+  messages never reach the model.
 - A mention opens a thread on the message. Streusel asks what she needs to know, then works
-  through every part of the request there; anyone can join in by mentioning her. Once
+  through every part of the request there; anyone can join in without mentioning her. Once
   everything requested in the thread is done she signs off and archives it.
 - Every request gets one card that is edited as the request moves (Seerr → Sonarr/Radarr →
   download client, or Shelfmark for books): in the chat thread it was asked for in, or in its
