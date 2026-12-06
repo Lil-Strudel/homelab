@@ -10,10 +10,14 @@ other app image.
 ## What it does
 
 - `/request`, `/status` and buttons call the bot's tools directly, with no model involved.
-  Free text (mentions, DMs, the `#ask` channel) goes to a model, which calls the same tools.
-- Every request gets a thread in `#requests` holding one card that is edited as the request
-  moves (Seerr → Sonarr/Radarr → download client, or Shelfmark for books). The requester is
-  pinged when it finishes.
+  Messages that mention Streusel, and DMs, go to a model, which calls the same tools. Messages
+  without a mention never reach the model.
+- A mention opens a thread on the message. Streusel asks what she needs to know, then works
+  through every part of the request there; anyone can join in by mentioning her. Once
+  everything requested in the thread is done she signs off and archives it.
+- Every request gets one card that is edited as the request moves (Seerr → Sonarr/Radarr →
+  download client, or Shelfmark for books): in the chat thread it was asked for in, or in its
+  own thread in `#requests` for a slash command. The requester is pinged when it finishes.
 - Books follow the [Shelfmark Agent](./shelfmark-agent.md) runbook, ported into code: the
   same search rules, release checks, content inspection, queueing and stall handling.
   Every downloaded epub has its metadata rewritten and Kavita's Book library is rescanned,
@@ -64,7 +68,7 @@ without touching anything else:
 
 | Key | Source |
 | --- | --- |
-| `DISCORD_TOKEN` | Discord developer portal → the `streusel` application → Bot → Reset Token. Turn on the *Message Content* intent on the same page. |
+| `DISCORD_TOKEN` | Discord developer portal → the `streusel` application → Bot → Reset Token. The *Message Content* intent isn't needed. |
 | `DISCORD_GUILD_ID`, `DISCORD_ADMIN_ID`, `DISCORD_*_CHANNEL_ID`, `DISCORD_*_ROLE_ID` | Discord with Developer Mode on: right-click → Copy ID |
 | `ANTHROPIC_API_KEY` | A key in its own Anthropic workspace with a spend limit |
 | `SEERR_EMAIL`, `SEERR_PASSWORD` | A local Seerr user, `streusel`, with *Request*, *Manage Requests* and *Manage Users*. Seerr needs both Manage permissions to request on someone's behalf, and *Manage Users* to read the Discord ID `/link` matches |
