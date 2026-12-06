@@ -68,7 +68,7 @@ without touching anything else:
 
 | Key | Source |
 | --- | --- |
-| `DISCORD_TOKEN` | Discord developer portal → the `streusel` application → Bot → Reset Token. The *Message Content* intent isn't needed. |
+| `DISCORD_TOKEN` | Discord developer portal → the `streusel` application → Bot → Reset Token. Turn on the *Message Content* intent on the same page: replies in her threads don't mention her. |
 | `DISCORD_GUILD_ID`, `DISCORD_ADMIN_ID`, `DISCORD_*_CHANNEL_ID`, `DISCORD_*_ROLE_ID` | Discord with Developer Mode on: right-click → Copy ID |
 | `ANTHROPIC_API_KEY` | A key in its own Anthropic workspace with a spend limit |
 | `SEERR_EMAIL`, `SEERR_PASSWORD` | A local Seerr user, `streusel`, with *Request*, *Manage Requests* and *Manage Users*. Seerr needs both Manage permissions to request on someone's behalf, and *Manage Users* to read the Discord ID `/link` matches |

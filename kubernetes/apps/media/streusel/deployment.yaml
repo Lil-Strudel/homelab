@@ -39,7 +39,7 @@ spec:
               mountPath: /layout
       containers:
         - name: streusel
-          image: ghcr.io/lil-strudel/streusel:0.2.1
+          image: ghcr.io/lil-strudel/streusel:0.2.2
           args: ["serve"]
           securityContext:
             allowPrivilegeEscalation: false
