@@ -123,6 +123,7 @@ jq -r --arg ct "$CT" --arg lang "$WANT_LANG" --slurpfile search /tmp/shelfmark-s
                    then [$split[1]] else [] end) | map(phrase) | map(select(length > 0))) as $phrases
   | ("(?:^|[-–—:()\\[\\]{}|,/~+]\\s*" + ([$authors[][] | "|\\b\(.)\\s+"] | join("")) + ")") as $before
   | ("(?=\\s*[-–—()\\[\\]{}|,/~+]|\\s*$|\\s*:\\s*(?:(?:book|bk|vol|volume|(?:an? )?(?:novel|novella|short story|fable|memoir))\\b|[(\\[])"
+      + "|\\s*:[^:]*\\b(?:book|bk|vol|volume) ?\\d"
       + "|\\s+(?:by|epub|mobi|azw3|ebook|retail|unabridged|audiobook|m4b|mp3|\\d+ ?kbps|(?:19|20)\\d\\d)\\b"
       + ([$authors[][] | "|\\s+(?:and |& )?\(.)\\b"] | join("")) + ")") as $after
   | ([$b.title, ($b.series_name // ""), ($b.authors | join(" "))] | join(" ") | words) as $ours
@@ -155,6 +156,7 @@ jq -r --arg ct "$CT" --arg lang "$WANT_LANG" --slurpfile search /tmp/shelfmark-s
       | ($text | norm) as $raw
       | ([$raw | scan("(?:#|\\bbook ?|\\bbk ?|\\bvol(?:ume)? ?)(\\d+)") | .[0] | tonumber]
          + (if $b.series_name then [$raw | scan(($b.series_name | phrase) + " (\\d{1,2})\\b") | .[0] | tonumber] else [] end)) as $nums
+      | ($b.series_position != null and ($nums | length) > 0 and all($nums[]; . == ($b.series_position | floor))) as $onevolume
       | . + {problems: (
           (if any($phrases[] as $p | $names[] | norm | test($before + $p + $after); .)
              then [] else ["title not in name"] end)
@@ -164,7 +166,7 @@ jq -r --arg ct "$CT" --arg lang "$WANT_LANG" --slurpfile search /tmp/shelfmark-s
                 and (any($nums[]; . == ($b.series_position | floor)) | not)
              then ["series #\($nums | map(tostring) | join(",")), want #\($b.series_position | if . == floor then floor else . end)"] else [] end)
           + (if ($raw | test("(\\bbooks?|\\bvols?|\\bvolumes?|#) ?\\d+ ?(-|to|&|and) ?\\d+|complete (series|collection|saga|set)"))
-                or any($packwords[]; inlist($hay) and (inlist($ours) | not))
+                or any($packwords[]; inlist($hay) and (inlist($ours) | not) and ((IN("trilogy","duology") and $onevolume) | not))
              then ["several books"] else [] end)
           + [$badwords[] | select(inlist($hay) and (inlist($ours) | not)) | "bad copy: \(.)"]
           + (if any($foreign[] as $w | select($w | inlist($ours) | not) | $names[] | norm | tagged($w); .)
@@ -204,7 +206,7 @@ The `check` column says what is wrong with a release:
 | `author not in name` | The release name does not contain the author's full name |
 | `looks like <other title>` | The release is probably a different book with a similar name |
 | `series #N, want #M` | The release is a different book of the same series |
-| `several books` | A collection or box set, not one book, or an ebook download with more than 3 files |
+| `several books` | A collection or box set, not one book, or an ebook download with more than 3 files. "Trilogy" or "duology" with only this book's volume number, like `The Ruby Red Trilogy, vol. 3`, is one book |
 | `bad copy: <word>` | A sample, summary, abridged or dramatized version, graphic novel, comic, film, or bad scan |
 | `bad copy: web serial` | The original web-serial version (Royal Road, Wattpad, fan fiction sites), not the published book |
 | `other language` | The release name is tagged with another language, like `(German Edition)` or `SWEDISH.RETAIL` |
