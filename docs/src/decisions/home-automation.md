@@ -163,8 +163,7 @@ cannot leave a pod, but nothing here needs them: the radios carry Zigbee and Z-W
 Assistant talks to those apps by Service name.
 
 ESPHome, the next thing planned, does not change that. Home Assistant opens the connection to
-an ESPHome device's native API (TCP `6053`), so the devices can stay on the IoT VLAN with no
-internet, added to Home Assistant by address, behind a single Terraform rule from Trusted to
+an ESPHome device's native API (TCP `6053`), so the devices can stay on the IoT VLAN, added to Home Assistant by address, behind a single Terraform rule from Trusted to
 IoT on `6053`. Bluetooth works the same way, through ESPHome Bluetooth proxies rather than an
 adapter on a node. Matter would be different: it needs IPv6 and a shared L2 segment with its
 devices, which means host networking or a second interface on IoT. It is out of scope until

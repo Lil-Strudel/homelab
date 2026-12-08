@@ -45,3 +45,12 @@ variable "radio_configurations" {
   type        = map(string)
   default     = {}
 }
+
+variable "virtual_radio_configurations" {
+  description = "Extra SSIDs on the manager's own radios: wifi configuration keyed by virtual interface name, with the radio it rides on (manager role only)."
+  type = map(object({
+    master        = string
+    configuration = string
+  }))
+  default = {}
+}

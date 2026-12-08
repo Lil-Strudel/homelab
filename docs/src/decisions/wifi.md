@@ -54,6 +54,22 @@ AP1.
 - **802.11r with FT-over-DS**, as in the manual's CAPsMAN example.
 - **WPS disabled.** It defaults to `push-button`, and the network has no use for it.
 
+## A legacy SSID for clients that won't join
+
+Some devices never even try to associate with `Strudel`. A Samsung HW-Q990H soundbar
+received the credentials during setup, and neither AP logged a single association attempt
+from it, even at `wireless,debug`. Owners of earlier Q990 models report the same thing, and
+the fix they settle on is dropping WPA3. The likely cause is that the device reads the
+advertised security (transition mode, FT AKMs, management-frame protection) and declines
+without contacting the AP.
+
+`Strudel-IoT` turns every one of those off: WPA2-PSK only, no 802.11r, management protection
+disabled, and no 802.11k/v (`steering.rrm`/`wnm`). It rides each `Strudel` radio as a virtual
+interface, so it shares that radio's channel. It lands on the IoT VLAN. On AP1 the virtual
+interfaces are Terraform resources. AP2 gets them through `slave-configurations` on its
+provisioning rules, which only take effect when AP2's radios are re-provisioned
+(`/interface/wifi/radio/provision` on AP1).
+
 ## Roaming
 
 802.11k neighbor reports and solicited 802.11v transitions are on by default. Both APs

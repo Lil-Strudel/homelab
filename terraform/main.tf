@@ -245,7 +245,7 @@ module "router" {
 
   enforce_firewall = true
 
-  internet_vlans = ["Home", "Guest", "DMZ", "Trusted", "Management"]
+  internet_vlans = ["Home", "Guest", "IoT", "DMZ", "Trusted", "Management"]
 
   trunk_ports = ["sfp-sfpplus2", "ether10"]
   access_ports = {
@@ -418,6 +418,10 @@ module "wifi_config" {
   bridge     = module.access_point_1.bridge
   vlan_id    = local.vlans["Home"]
 
+  legacy_ssid       = "Strudel-IoT"
+  legacy_passphrase = data.sops_file.secrets.data["wifi2_password"]
+  legacy_vlan_id    = local.vlans["IoT"]
+
   manager_identity = module.access_point_1.identity
   channel_plan = {
     access_point_1 = { "2ghz" = ["2412"], "5ghz" = ["5180", "5200", "5220", "5240"] }
@@ -435,6 +439,10 @@ module "access_point_1" {
   radio_configurations = {
     wifi1 = module.wifi_config.configuration_names["access_point_1"]["5ghz"]
     wifi2 = module.wifi_config.configuration_names["access_point_1"]["2ghz"]
+  }
+  virtual_radio_configurations = {
+    wifi1-iot = { master = "wifi1", configuration = module.wifi_config.legacy_configuration_name }
+    wifi2-iot = { master = "wifi2", configuration = module.wifi_config.legacy_configuration_name }
   }
 
   identity = "access_point_1"

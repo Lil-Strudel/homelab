@@ -43,6 +43,17 @@ resource "routeros_wifi" "manager_radio" {
   }
 }
 
+resource "routeros_wifi" "manager_virtual_radio" {
+  for_each = var.capsman_role == "manager" ? var.virtual_radio_configurations : {}
+
+  name             = each.key
+  master_interface = routeros_wifi.manager_radio[each.value.master].name
+  disabled         = false
+  configuration = {
+    config = each.value.configuration
+  }
+}
+
 ###################
 # Client Resources
 ###################

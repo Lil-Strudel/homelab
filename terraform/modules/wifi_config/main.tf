@@ -7,7 +7,8 @@ terraform {
 }
 
 locals {
-  name = lower(var.ssid)
+  name        = lower(var.ssid)
+  legacy_name = lower(var.legacy_ssid)
 
   bands = {
     "2ghz" = { band = "2ghz-ax", width = "20mhz" }
@@ -80,4 +81,40 @@ resource "routeros_wifi_provisioning" "wifi_provisioning" {
   identity_regexp      = "^${each.value.ap}$"
   supported_bands      = [each.value.band]
   master_configuration = routeros_wifi_configuration.wifi_config[each.key].name
+  slave_configurations = [routeros_wifi_configuration.legacy_config.name]
+}
+
+resource "routeros_wifi_security" "legacy_security" {
+  name                  = "${local.legacy_name}_security"
+  authentication_types  = ["wpa2-psk"]
+  management_protection = "disabled"
+  ft                    = false
+  wps                   = "disable"
+  passphrase            = var.legacy_passphrase
+}
+
+resource "routeros_wifi_datapath" "legacy_datapath" {
+  name    = "${local.legacy_name}_datapath"
+  bridge  = var.bridge
+  vlan_id = var.legacy_vlan_id
+}
+
+resource "routeros_wifi_configuration" "legacy_config" {
+  name    = "${local.legacy_name}_config"
+  country = "United States"
+  mode    = "ap"
+  ssid    = var.legacy_ssid
+
+  security = {
+    config = routeros_wifi_security.legacy_security.name
+  }
+
+  datapath = {
+    config = routeros_wifi_datapath.legacy_datapath.name
+  }
+
+  steering = {
+    rrm = "no"
+    wnm = "no"
+  }
 }

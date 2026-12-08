@@ -242,7 +242,7 @@ Update [Systems](../reference/systems.md) with the new hardware.
 
 ## ESPHome (planned)
 
-ESPHome devices go on the IoT VLAN, which has no internet. Home Assistant opens the
+ESPHome devices go on the IoT VLAN. Home Assistant opens the
 connection to each device's native API on TCP `6053`, so adding them takes:
 
 - a forward rule in `terraform/modules/router/main.tf` from `Trusted_VLAN` to `IoT_VLAN` on

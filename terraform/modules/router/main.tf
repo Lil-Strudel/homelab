@@ -182,7 +182,6 @@ resource "routeros_interface_list_member" "management_list_member" {
   list      = routeros_interface_list.management_list.name
 }
 
-# VLANs allowed to reach the internet. Security + IoT are intentionally excluded.
 resource "routeros_interface_list" "internet_list" {
   name = "Internet_List"
 }
@@ -332,7 +331,7 @@ resource "routeros_ip_firewall_filter" "forward_internet" {
   action             = "accept"
   in_interface_list  = routeros_interface_list.internet_list.name
   out_interface_list = routeros_interface_list.wan_list.name
-  comment            = "Internet access (excludes Security + IoT)"
+  comment            = "Internet access"
   place_before       = routeros_ip_firewall_filter.forward_home_services.id
 }
 

@@ -97,6 +97,7 @@ Two cAP ax APs run under **CAPsMAN**: AP1 is the manager and AP2 a CAP, so the
 | SSID | Bands | Clients land on | Security |
 | --- | --- | --- | --- |
 | `Strudel` | 2.4 GHz (20 MHz) + 5 GHz (80 MHz, non-DFS), a fixed channel split per AP | Home (VLAN 10) | WPA2/WPA3-PSK, 802.11r, WPS off |
+| `Strudel-IoT` | Both, as a virtual interface on each `Strudel` radio | IoT (VLAN 40) | WPA2-PSK only, no 802.11r/k/v, no management-frame protection |
 
 The profiles live on AP1 (`terraform/modules/wifi_config`). AP1 binds them to its own
 radios directly, and provisioning rules push them to AP2. Each AP tags client traffic
@@ -158,7 +159,7 @@ Trusted — is reachable only from Management and `wg-management`.
 | Home (10) | ✅ | `10.69.65.0/24` | services only — not the nodes that back them |
 | Guest (20) | ✅ | — | fully isolated (also wants AP client isolation) |
 | Security (30) | ❌ | — | fully isolated |
-| IoT (40) | ❌ | — | fully isolated |
+| IoT (40) | ✅ | — | isolated from every other VLAN |
 | DMZ (50) | ✅ | — | reserved for an internet-facing edge; nothing on it |
 | Trusted (60) | ✅ | SNMP to the UPS cards | cluster nodes; pods reach services in-cluster, never through the router |
 | Management (100) | ✅ | everything | the admin plane |

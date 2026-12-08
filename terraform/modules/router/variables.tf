@@ -35,7 +35,7 @@ variable "enforce_firewall" {
 }
 
 variable "internet_vlans" {
-  description = "VLAN names permitted to reach the WAN. Security + IoT are intentionally omitted so they have no internet access."
+  description = "VLAN names permitted to reach the WAN. Any VLAN left out has no internet access."
   type        = list(string)
   default     = ["Home", "Guest", "DMZ", "Trusted", "Management"]
 }
