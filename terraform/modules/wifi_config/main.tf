@@ -114,7 +114,7 @@ resource "routeros_wifi_configuration" "legacy_config" {
   }
 
   steering = {
-    rrm = "no"
-    wnm = "no"
+    rrm = "false"
+    wnm = "false"
   }
 }
