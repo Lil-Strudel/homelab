@@ -414,13 +414,13 @@ module "wifi_config" {
   }
 
   ssid       = "Strudel"
-  passphrase = data.sops_file.secrets.data["wifi1_password"]
+  passphrase = data.sops_file.secrets.data["wifi_strudel_password"]
   bridge     = module.access_point_1.bridge
   vlan_id    = local.vlans["Home"]
 
-  legacy_ssid       = "Strudel-IoT"
-  legacy_passphrase = data.sops_file.secrets.data["wifi2_password"]
-  legacy_vlan_id    = local.vlans["IoT"]
+  iot_ssid       = "Strudel-IoT"
+  iot_passphrase = data.sops_file.secrets.data["wifi_iot_password"]
+  iot_vlan_id    = local.vlans["IoT"]
 
   manager_identity = module.access_point_1.identity
   channel_plan = {
@@ -441,8 +441,8 @@ module "access_point_1" {
     wifi2 = module.wifi_config.configuration_names["access_point_1"]["2ghz"]
   }
   virtual_radio_configurations = {
-    wifi1-iot = { master = "wifi1", configuration = module.wifi_config.legacy_configuration_name }
-    wifi2-iot = { master = "wifi2", configuration = module.wifi_config.legacy_configuration_name }
+    wifi1-iot = { master = "wifi1", configuration = module.wifi_config.iot_configuration_name }
+    wifi2-iot = { master = "wifi2", configuration = module.wifi_config.iot_configuration_name }
   }
 
   identity = "access_point_1"

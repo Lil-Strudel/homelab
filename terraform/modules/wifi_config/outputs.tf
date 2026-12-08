@@ -7,7 +7,7 @@ output "configuration_names" {
   }
 }
 
-output "legacy_configuration_name" {
-  description = "Wifi configuration of the legacy SSID, for binding to virtual interfaces on the manager's radios."
-  value       = routeros_wifi_configuration.legacy_config.name
+output "iot_configuration_name" {
+  description = "Wifi configuration of the IoT SSID, for binding to virtual interfaces on the manager's radios."
+  value       = routeros_wifi_configuration.iot_config.name
 }

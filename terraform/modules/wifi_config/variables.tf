@@ -7,18 +7,18 @@ variable "ssid" {
   type = string
 }
 
-variable "legacy_ssid" {
-  description = "Second SSID on every radio for clients that will not join the main one: WPA2 only, no 802.11r/k/v, no management-frame protection."
+variable "iot_ssid" {
+  description = "Second SSID on every radio for devices that will not join the main one: WPA2 only, no 802.11r/k/v, no management-frame protection."
   type        = string
 }
 
-variable "legacy_passphrase" {
+variable "iot_passphrase" {
   type      = string
   sensitive = true
 }
 
-variable "legacy_vlan_id" {
-  description = "VLAN that clients of the legacy SSID are placed on."
+variable "iot_vlan_id" {
+  description = "VLAN that clients of the IoT SSID are placed on."
   type        = number
 }
 

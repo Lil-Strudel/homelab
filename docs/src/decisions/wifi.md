@@ -54,21 +54,32 @@ AP1.
 - **802.11r with FT-over-DS**, as in the manual's CAPsMAN example.
 - **WPS disabled.** It defaults to `push-button`, and the network has no use for it.
 
-## A legacy SSID for clients that won't join
+## Strudel-IoT, for devices that won't join Strudel
 
 Some devices never even try to associate with `Strudel`. A Samsung HW-Q990H soundbar
 received the credentials during setup, and neither AP logged a single association attempt
-from it, even at `wireless,debug`. Owners of earlier Q990 models report the same thing, and
-the fix they settle on is dropping WPA3. The likely cause is that the device reads the
-advertised security (transition mode, FT AKMs, management-frame protection) and declines
-without contacting the AP.
+from it, even at `wireless,debug`. Signal was not the problem: the soundbar sits about 15 feet
+from AP1, and once it had a network it would join, it did so at −57 dBm. Owners of earlier
+Q990 models report the same behaviour, and the fix they settle on is dropping WPA3. The device
+appears to read the advertised security (WPA2/WPA3 transition mode, the FT AKMs,
+management-frame protection) and give up without contacting the AP.
 
 `Strudel-IoT` turns every one of those off: WPA2-PSK only, no 802.11r, management protection
-disabled, and no 802.11k/v (`steering.rrm`/`wnm`). It rides each `Strudel` radio as a virtual
-interface, so it shares that radio's channel. It lands on the IoT VLAN. On AP1 the virtual
-interfaces are Terraform resources. AP2 gets them through `slave-configurations` on its
-provisioning rules, which only take effect when AP2's radios are re-provisioned
-(`/interface/wifi/radio/provision` on AP1).
+disabled, and no 802.11k/v (`steering.rrm`/`wnm`). The soundbar joined it on the first try.
+It is the network for any device that can't cope with `Strudel`, and it lands on the IoT VLAN,
+so whatever joins it gets the internet and nothing else.
+
+It runs on both bands. Samsung publishes no band preference for the Q990H, and owner reports
+on recent Q990s split between 5 GHz trouble and no difference, so the device chooses.
+
+Each `Strudel` radio carries it as a virtual interface, so it shares that radio's channel and
+needs no entry in `channel_plan`. On AP1 the virtual interfaces (`wifi1-iot`, `wifi2-iot`)
+are Terraform resources. AP2 gets them through `slave-configurations` on its provisioning
+rules, which only take effect when AP2's radios are re-provisioned. After changing what a
+provisioning rule creates, run `/interface/wifi/radio/provision` on AP1 against AP2's radios.
+It drops AP2's clients for a few seconds, and RouterOS may hand the dynamic interfaces
+different names (`cap-wifi1` and `cap-wifi2` can swap), which is harmless because nothing
+references them.
 
 ## Roaming
 

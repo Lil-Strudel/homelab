@@ -7,8 +7,8 @@ terraform {
 }
 
 locals {
-  name        = lower(var.ssid)
-  legacy_name = lower(var.legacy_ssid)
+  name     = lower(var.ssid)
+  iot_name = lower(var.iot_ssid)
 
   bands = {
     "2ghz" = { band = "2ghz-ax", width = "20mhz" }
@@ -81,36 +81,36 @@ resource "routeros_wifi_provisioning" "wifi_provisioning" {
   identity_regexp      = "^${each.value.ap}$"
   supported_bands      = [each.value.band]
   master_configuration = routeros_wifi_configuration.wifi_config[each.key].name
-  slave_configurations = [routeros_wifi_configuration.legacy_config.name]
+  slave_configurations = [routeros_wifi_configuration.iot_config.name]
 }
 
-resource "routeros_wifi_security" "legacy_security" {
-  name                  = "${local.legacy_name}_security"
+resource "routeros_wifi_security" "iot_security" {
+  name                  = "${local.iot_name}_security"
   authentication_types  = ["wpa2-psk"]
   management_protection = "disabled"
   ft                    = false
   wps                   = "disable"
-  passphrase            = var.legacy_passphrase
+  passphrase            = var.iot_passphrase
 }
 
-resource "routeros_wifi_datapath" "legacy_datapath" {
-  name    = "${local.legacy_name}_datapath"
+resource "routeros_wifi_datapath" "iot_datapath" {
+  name    = "${local.iot_name}_datapath"
   bridge  = var.bridge
-  vlan_id = var.legacy_vlan_id
+  vlan_id = var.iot_vlan_id
 }
 
-resource "routeros_wifi_configuration" "legacy_config" {
-  name    = "${local.legacy_name}_config"
+resource "routeros_wifi_configuration" "iot_config" {
+  name    = "${local.iot_name}_config"
   country = "United States"
   mode    = "ap"
-  ssid    = var.legacy_ssid
+  ssid    = var.iot_ssid
 
   security = {
-    config = routeros_wifi_security.legacy_security.name
+    config = routeros_wifi_security.iot_security.name
   }
 
   datapath = {
-    config = routeros_wifi_datapath.legacy_datapath.name
+    config = routeros_wifi_datapath.iot_datapath.name
   }
 
   steering = {

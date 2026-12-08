@@ -159,7 +159,7 @@ Trusted — is reachable only from Management and `wg-management`.
 | Home (10) | ✅ | `10.69.65.0/24` | services only — not the nodes that back them |
 | Guest (20) | ✅ | — | fully isolated (also wants AP client isolation) |
 | Security (30) | ❌ | — | fully isolated |
-| IoT (40) | ✅ | — | isolated from every other VLAN |
+| IoT (40) | ✅ | — | isolated from every other VLAN; devices on `Strudel-IoT` need the cloud to register |
 | DMZ (50) | ✅ | — | reserved for an internet-facing edge; nothing on it |
 | Trusted (60) | ✅ | SNMP to the UPS cards | cluster nodes; pods reach services in-cluster, never through the router |
 | Management (100) | ✅ | everything | the admin plane |
