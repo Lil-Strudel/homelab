@@ -74,7 +74,8 @@ VLAN 100.
 | Office switch | `ether8` | Management | Local management access |
 | Media switch | `ether2` | Trunk | Router `ether10` |
 | Media switch | `ether3` | Trusted | Radio bridge |
-| Media switch | `ether1`, `ether4`, `ether5` | Home | Media center devices |
+| Media switch | `ether1`, `ether4` | Home | Media center devices (CoreELEC on `ether4`) |
+| Media switch | `ether5` | IoT | TV |
 
 Ports not listed are off the bridge.
 

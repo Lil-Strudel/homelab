@@ -403,7 +403,7 @@ module "media_switch" {
     ether1 = local.vlans["Home"]
     ether3 = local.vlans["Trusted"]
     ether4 = local.vlans["Home"]
-    ether5 = local.vlans["Home"]
+    ether5 = local.vlans["IoT"]
   }
 }
 
