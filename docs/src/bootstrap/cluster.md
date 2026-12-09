@@ -33,6 +33,8 @@ helm install cilium cilium/cilium \
     --set ingressController.enabled=true \
     --set ingressController.loadbalancerMode=dedicated \
     --set ingressController.default=true \
+    --set ingressController.service.type=ClusterIP \
+    --set ingressController.service.externalTrafficPolicy=null \
     --set hubble.tls.auto.method=cronJob \
     --set hubble.relay.enabled=true \
     --set hubble.ui.enabled=true \

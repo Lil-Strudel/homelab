@@ -56,6 +56,9 @@ spec:
       enabled: true
       loadbalancerMode: dedicated
       default: true
+      service:
+        type: ClusterIP # the shared Service is unused in dedicated mode; as a LoadBalancer it squats on a pool IP
+        externalTrafficPolicy: null # the chart's default is invalid on a ClusterIP Service
     hubble:
       tls:
         auto:

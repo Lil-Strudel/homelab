@@ -60,6 +60,12 @@ by role — platform services low, user-facing apps in the twenties and thirties
 observability in the forties — which is a convention for readability, not something
 anything enforces.
 
+The record only holds if nothing takes an IP without asking, so Cilium's shared ingress
+Service (`kube-system/cilium-ingress`) is a `ClusterIP`. The chart always creates it, but
+every Ingress here runs in `dedicated` mode, so it never carries traffic. As a
+`LoadBalancer` it quietly took a free address from the pool and advertised it over BGP,
+which is how `10.69.65.23` turned out to be taken when Yopass tried to claim it.
+
 ## Raw L4 services bypass the Ingress entirely
 
 Cilium's ingress controller is HTTP(S)-only, so anything speaking a non-HTTP protocol —
