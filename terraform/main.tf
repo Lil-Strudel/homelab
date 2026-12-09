@@ -132,6 +132,7 @@ locals {
     "dashy.lilstrudel.io"          = { ip = "10.69.65.24", zone = local.domain, expose = null }
     "immich.lilstrudel.io"         = { ip = "10.69.65.25", zone = local.domain, expose = null }
     "period.lilstrudel.io"         = { ip = "10.69.65.27", zone = local.domain, expose = null }
+    "secret.lilstrudel.io"         = { ip = "10.69.65.23", zone = local.domain, expose = null }
     "ceph.lilstrudel.io"           = { ip = "10.69.65.10", zone = local.domain, expose = null }
     "mc.lilstrudel.io"             = { ip = "10.69.65.30", zone = local.domain, expose = null, match_subdomain = true }
     "grafana.lilstrudel.io"        = { ip = "10.69.65.40", zone = local.domain, expose = null }

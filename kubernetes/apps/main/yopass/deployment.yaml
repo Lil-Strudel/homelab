@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: yopass
+  namespace: yopass
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: yopass
+  template:
+    metadata:
+      labels:
+        app: yopass
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: yopass
+          image: jhaals/yopass:17.0.0
+          args:
+            - --database=redis
+            - --redis=redis://yopass-valkey:6379/0
+            - --trusted-proxies=10.244.0.0/16 # pod CIDR only — else anything in RFC1918 can spoof X-Forwarded-For
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: 1337
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            periodSeconds: 15
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              memory: 256Mi

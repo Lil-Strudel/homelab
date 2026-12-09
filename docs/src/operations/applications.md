@@ -19,6 +19,7 @@ see [Media](./media.md); and Home Assistant with its radio bridges sits in
 | Ovumcy | `period.lilstrudel.io` | HTTPS via a Cilium `Ingress`; period tracker on SQLite, internal-only |
 | Shlink | `16e.link` | HTTPS via a Cilium `Ingress`; short-link API and redirects; Postgres backing store |
 | Shlink admin UI | `admin.16e.link` | Its own `Ingress`, IP, and certificate — internal-only permanently |
+| Yopass | `secret.lilstrudel.io` | HTTPS via a Cilium `Ingress`; one-time secret links, stored only in Valkey memory |
 | Minecraft | `*.mc.lilstrudel.io` | Raw TCP `25565` `LoadBalancer` fronting a fleet of servers — see [Minecraft](./minecraft.md) |
 
 Every hostname is a pinned IP in `local.services` (`terraform/main.tf`), which is both the
@@ -97,7 +98,7 @@ Namespaces enforce Pod Security Admission `restricted`, with two exceptions:
 
 | Namespace | Enforce | Why |
 | --- | --- | --- |
-| `dashy`, `vaultwarden`, `immich`, `ovumcy`, `minecraft` | `restricted` | — |
+| `dashy`, `vaultwarden`, `immich`, `ovumcy`, `yopass`, `minecraft` | `restricted` | — |
 | `shlink` | `baseline` | The `shlink-web-client` nginx entrypoint writes `servers.json` into the image's html directory, which a non-root UID cannot create. `warn`/`audit` stay at `restricted` so the gap stays visible. |
 | `media` | `privileged` | gluetun needs `NET_ADMIN`. `warn`/`audit` stay at `restricted`, and a `ValidatingAdmissionPolicy` denies everything else `privileged` would allow — see [Decisions → Media Node](../decisions/media-node.md#the-media-stack-in-one-namespace). |
 
@@ -115,6 +116,23 @@ status-checks, listed in [Dashboard](./dashboard.md#status-checks).
 `ovumcy-fence` is deliberately left out of backups: restoring it alongside the database
 defeats the app's restore detection. Registration is closed; create accounts with
 `kubectl -n ovumcy exec -it deploy/ovumcy -- /app/ovumcy users create <email>`.
+
+## Yopass
+
+The browser encrypts each secret before upload and keeps the key in the link's `#`
+fragment, which never reaches the server; Yopass only ever stores ciphertext.
+
+Valkey runs with snapshots and the append-only file turned off, so secrets never touch
+disk. The trade-off: any restart of `yopass-valkey`, including a Talos node roll, drops
+every link not yet opened. For one-time secrets that is acceptable, so it gets no volume and
+no backup.
+
+Creating secrets is meant to stay on the LAN and VPN. Today the whole service is
+internal-only, links included, because nothing is exposed to the internet yet. When a WAN
+entry point exists, the plan is a second Deployment on the same hostname running
+`--read-only`, which disables every creation endpoint, and an `expose` block pointing the
+public record at it. Split-horizon DNS then sends LAN clients to the full instance and the
+internet to the read-only one.
 
 ## The Shlink admin UI is internal-only
 

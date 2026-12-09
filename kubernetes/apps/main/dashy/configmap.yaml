@@ -50,6 +50,10 @@ data:
             description: Short-link management UI, internal-only permanently
             icon: mdi-link-plus
             url: https://admin.16e.link
+          - title: Yopass
+            description: One-time secret links, encrypted in the browser
+            icon: mdi-lock-clock
+            url: https://secret.lilstrudel.io
           - title: Dashy
             description: This dashboard
             icon: mdi-view-dashboard

@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: yopass-valkey
+  namespace: yopass
+spec:
+  type: ClusterIP
+  selector:
+    app: yopass-valkey
+  ports:
+    - name: valkey
+      port: 6379
+      targetPort: valkey

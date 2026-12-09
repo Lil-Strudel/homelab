@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: yopass
+  namespace: yopass
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    lbipam.cilium.io/ips: "10.69.65.23"
+spec:
+  ingressClassName: cilium
+  tls:
+    - hosts:
+        - secret.lilstrudel.io
+      secretName: yopass-tls
+  rules:
+    - host: secret.lilstrudel.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: yopass
+                port:
+                  number: 80
