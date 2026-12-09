@@ -5,7 +5,7 @@ metadata:
   namespace: yopass
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
-    lbipam.cilium.io/ips: "10.69.65.23"
+    lbipam.cilium.io/ips: "10.69.65.26"
 spec:
   ingressClassName: cilium
   tls:
