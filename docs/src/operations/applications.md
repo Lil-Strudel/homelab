@@ -15,7 +15,7 @@ see [Media](./media.md); and Home Assistant with its radio bridges sits in
 | --- | --- | --- |
 | Dashy | `dashy.lilstrudel.io` | HTTPS via a Cilium `Ingress`; the lab's landing page — see [Dashboard](./dashboard.md) |
 | Vaultwarden | `vault.lilstrudel.io` | HTTPS via a Cilium `Ingress` + `letsencrypt-prod` cert; Postgres backing store |
-| Immich | `immich.lilstrudel.io` | HTTPS via a Cilium `Ingress`; photo library on 100Gi of `ceph-block`, Postgres backing store |
+| Immich | `immich.lilstrudel.io` | HTTPS via a Cilium `Ingress`; photo library on 150Gi of `ceph-block`, Postgres backing store |
 | Ovumcy | `period.lilstrudel.io` | HTTPS via a Cilium `Ingress`; period tracker on SQLite, internal-only |
 | Shlink | `16e.link` | HTTPS via a Cilium `Ingress`; short-link API and redirects; Postgres backing store |
 | Shlink admin UI | `admin.16e.link` | Its own `Ingress`, IP, and certificate — internal-only permanently |
@@ -64,7 +64,7 @@ into the photo volume, duplicating what barman-cloud already ships to S3.
 
 ### Immich splits one volume three ways
 
-`immich-library` is a single 100Gi RWO claim mounted at `/data`; Immich lays out `upload/`,
+`immich-library` is a single 150Gi RWO claim mounted at `/data`; Immich lays out `upload/`,
 `library/`, `thumbs/`, `encoded-video/`, `profile/`, and `backups/` beneath it and writes a
 `.immich` marker into each at startup to prove the mount is present. Because the volume is
 RWO the server Deployment uses `strategy: Recreate`, and because it is large it sets
