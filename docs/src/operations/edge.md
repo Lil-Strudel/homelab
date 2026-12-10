@@ -46,8 +46,11 @@ land in Loki as `{job="edge"}`, labelled by `unit` and `container`.
 
 ### CrowdSec's scenario and bans
 
-HAProxy sends CrowdSec the same `sni` log line it writes to the journal. A local parser,
-`edge/haproxy-sni`, reads it, and one local scenario, `edge/unknown-sni`, triggers on the
+HAProxy sends CrowdSec the same `sni` log line it writes to the journal, with
+`log-send-hostname` set. Without a hostname in the syslog header, CrowdSec's syslog reader
+takes `haproxy[8]:` for the host and the first octet of the client address for the program
+tag, and nothing parses. A local parser, `edge/haproxy-sni`, reads the line, syslog header
+and all, and one local scenario, `edge/unknown-sni`, triggers on the
 first connection to the public frontend whose hostname is not in the module's
 `sni_allowlist` — including no hostname at all, which is how scanners connect by IP. The
 allowlist is empty until a service is exposed, so today every connection is a ban.
