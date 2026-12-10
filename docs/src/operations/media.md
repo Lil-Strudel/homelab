@@ -75,6 +75,7 @@ deliberately not backed up; see [Decisions → Media Node](../decisions/media-no
 | Secret | Holds | Source |
 | --- | --- | --- |
 | `media-api-keys` (`api-keys.sops.yaml`) | Sonarr, Radarr, Prowlarr, SABnzbd and Shelfmark API keys, and the optional Anna's Archive donator key | Generated; the apps read them from env at start, so the keys are known before first run. The Shelfmark key acts as its first admin and is what the [Shelfmark Agent](./shelfmark-agent.md) uses. `AA_DONATOR_KEY` comes from the Anna's Archive account page after donating; add it with `sops set` and restart Shelfmark |
+| `qbit-manage` (`qbit-manage/secret.sops.yaml`) | qBittorrent's WebUI login, read by qbit_manage's config through `!ENV` | The login set in qBittorrent's first-run step |
 | `gluetun` (`qbittorrent/gluetun.sops.yaml`) | Mullvad WireGuard private key and tunnel address, not the account number | mullvad.net → Downloads → WireGuard configuration → Generate key; take `PrivateKey` and the IPv4 half of `Address` from the downloaded `.conf`, then delete it |
 | `suwayomi` | Login for the Suwayomi UI | Generated; read it with `sops -d` |
 | `komf` | Kavita API key | Kavita → User settings → API key, after Kavita's first start |
@@ -107,10 +108,10 @@ pod's life. Four layers keep torrent traffic in the tunnel:
    tunnel.
 4. qBittorrent is bound to `wg0`, the name gluetun is told to give its interface with
    `VPN_INTERFACE` (its own default is `tun0`). The `configure` init container sets the
-   binding on every start,
-   along with the default save path. It also turns off the image's default auth bypass for
-   10.0.0.0/8: every request through the Ingress arrives from the pod CIDR, so the bypass
-   would mean no login at all.
+   binding on every start, along with the default save path and the settings private
+   trackers depend on (see [Decisions → Private Trackers](../decisions/private-trackers.md)).
+   It also turns off the image's default auth bypass for 10.0.0.0/8: every request through
+   the Ingress arrives from the pod CIDR, so the bypass would mean no login at all.
 
 SABnzbd, Prowlarr and Shelfmark's direct downloads stay off the VPN. Usenet and direct
 downloads run over TLS to one server and upload nothing, unlike a torrent swarm, and indexers
@@ -183,8 +184,9 @@ Do this once, in order, after the first reconcile.
 1. **qBittorrent.** The first start prints a temporary admin password in the log
    (`kubectl -n media logs deploy/qbittorrent -c qbittorrent`). Set a real one. Then
    Options → Downloads: keep *Default Torrent Management Mode* on Automatic and turn on
-   *Append .!qB extension to incomplete files*. Under BitTorrent, remove seeding limits:
-   qbit_manage owns them. The categories (`tv`, `anime`, `movies`, `anime-movies`, `books`,
+   *Append .!qB extension to incomplete files*. Leave seeding limits and the queue alone:
+   `configure.sh` sets them on every start, and qbit_manage sets limits per torrent. The
+   categories (`tv`, `anime`, `movies`, `anime-movies`, `books`,
    `audiobooks`) save into `/data/torrents/<category>`.
 2. **SABnzbd.** Add the Usenet provider (SSL, port 563). Folders: temporary
    `/data/usenet/incomplete`, completed `/data/usenet/complete`; the wizard's default
@@ -263,6 +265,10 @@ Do this once, in order, after the first reconcile.
     `SUPPORTED_FORMATS` is `epub`, also by env: every reader takes epub, so the library keeps
     one copy of each book, and the extra mobi or azw3 files inside a download are dropped.
     Audiobook formats are a separate setting. Books with no epub release are skipped.
+    `SUPPORTED_FORMATS` only filters what is imported: qBittorrent still downloads the whole
+    torrent. What Shelfmark does with a torrent is pinned by env as well: it stays in
+    qBittorrent after import, and Shelfmark never removes one that has data, however long
+    it stalls (see [Decisions → Private Trackers](../decisions/private-trackers.md)).
     Audiobooks are organized the same way, with the template
     `{Author}/{Series/}{Title}/{Title}{ - Part }{PartNumber}`. Audiobookshelf makes every
     file at a library's root its own book, so Shelfmark's default *Rename Only*, which
@@ -273,15 +279,23 @@ Do this once, in order, after the first reconcile.
     library, which reads only EPUB and PDF and ignores comic archives, and the renaming
     strips the chapter numbers. Get manga through Suwayomi, or hardlink the correctly
     named torrent files into `mangas/Manual/`.
-15. **qbit_manage.** In its web UI, write `config.yml`: qBittorrent at `qbittorrent:8080`
-    with its login, `root_dir: /data/torrents`, the share limits, and the recycle bin.
-    It deletes torrents and their files, so on a fresh `config.yml` set `QBT_DRY_RUN` to
+15. **qbit_manage.** Nothing to do: its configuration is `qbit-manage/config.yml`, which
+    a `config` init container copies over `/config/config.yml` on every start. Edits in
+    its web UI are lost at the next restart, so change the file instead; a change rolls the
+    pod, because the ConfigMap's name carries a hash of its content. The login comes from
+    the `qbit-manage` secret. Share-limit groups match by priority, lowest number first,
+    and the `private` group at priority 0 must stay first (see
+    [Decisions → Private Trackers](../decisions/private-trackers.md)). It deletes torrents
+    and their files, so before a change to share limits or cleanup, set `QBT_DRY_RUN` to
     `true` in `qbit-manage/deployment.yaml` until a few runs' logs look right, then back
     to `false`. While dry run is on it logs "Deleted .torrent AND content files" without
     deleting anything, and finished torrents pile up in qBittorrent.
 16. **Cleanuparr.** Connect qBittorrent, Sonarr and Radarr. Turn on the queue cleaner and
     the malware blocker. Leave its **download cleaner off**: qbit_manage owns seeding
-    limits and cleanup, and two tools deleting torrents disagree.
+    limits and cleanup, and two tools deleting torrents disagree. Turn on *Ignore private*
+    in the malware blocker and in the queue cleaner's failed-import and errored rules, and
+    keep the stall rule on public torrents only. The malware blocker deselects files, and
+    a private tracker counts a torrent with deselected files as a partial download.
 17. **Jellystat.** Create the admin account, then connect Jellyfin at
     `http://jellyfin:8096` with an API key from Jellyfin.
 

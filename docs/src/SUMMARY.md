@@ -51,6 +51,7 @@
 - [kube-vip Manifest](./decisions/kube-vip.md)
 - [Rook-Ceph Values](./decisions/rook-ceph.md)
 - [Media Node](./decisions/media-node.md)
+- [Private Trackers](./decisions/private-trackers.md)
 - [Minecraft Scale-to-Zero](./decisions/minecraft-scale-to-zero.md)
 - [Home Automation](./decisions/home-automation.md)
 - [Commenting](./decisions/commenting.md)
