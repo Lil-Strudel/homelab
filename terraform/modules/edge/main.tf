@@ -66,7 +66,7 @@ locals {
     crowdsec = {
       description = "CrowdSec engine and local API"
       pre         = ["mkdir -p /var/lib/crowdsec/data /var/lib/crowdsec/config"]
-      run_args    = "--env-file /etc/edge/crowdsec/crowdsec.env -v /var/lib/crowdsec/data:/var/lib/crowdsec/data -v /var/lib/crowdsec/config:/etc/crowdsec${join("", [for src, dst in local.crowdsec_mounts : " -v /etc/edge/crowdsec/${src}:/etc/crowdsec/${dst}:ro"])}"
+      run_args    = "--cap-drop ALL --security-opt no-new-privileges --env-file /etc/edge/crowdsec/crowdsec.env -v /var/lib/crowdsec/data:/var/lib/crowdsec/data -v /var/lib/crowdsec/config:/etc/crowdsec${join("", [for src, dst in local.crowdsec_mounts : " -v /etc/edge/crowdsec/${src}:/etc/crowdsec/${dst}:ro"])}"
       image       = local.images.crowdsec
       command     = ""
     }
@@ -87,7 +87,7 @@ locals {
     alloy = {
       description = "Grafana Alloy (journal to the cluster's DMZ log relay)"
       pre         = ["mkdir -p /var/lib/alloy"]
-      run_args    = "-v /var/log/journal:/var/log/journal:ro -v /etc/machine-id:/etc/machine-id:ro -v /var/lib/alloy:/var/lib/alloy -v /etc/edge/alloy/config.alloy:/etc/alloy/config.alloy:ro"
+      run_args    = "--read-only --cap-drop ALL --security-opt no-new-privileges -v /var/log/journal:/var/log/journal:ro -v /etc/machine-id:/etc/machine-id:ro -v /var/lib/alloy:/var/lib/alloy -v /etc/edge/alloy/config.alloy:/etc/alloy/config.alloy:ro"
       image       = local.images.alloy
       command     = "run --server.http.listen-addr=127.0.0.1:12345 --storage.path=/var/lib/alloy --disable-reporting /etc/alloy/config.alloy"
     }

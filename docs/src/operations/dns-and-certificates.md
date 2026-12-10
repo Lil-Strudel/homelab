@@ -14,7 +14,10 @@ truth — the `services` map in `terraform/main.tf`:
   public side is its own domain: [Decisions → Public Exposure](../decisions/public-exposure.md#a-separate-public-domain).
   The zone also states what the domain never does: a `CAA` that lets only Let's Encrypt
   issue, and only by DNS-01, and a null `MX`, `v=spf1 -all` and a DMARC `reject` policy, so
-  no other CA can issue for it and no mail claiming to be from it is delivered.
+  no other CA can issue for it and no mail claiming to be from it is delivered. `www`
+  carries a `v=spf1 -all` record too, and that is what keeps it out of the wildcard: a name
+  with any record of its own has no address unless it is given one, so a visitor who guesses
+  `www` never reaches the edge, where an unknown hostname is banned.
 
 The internal side only works if clients actually ask the router, so DHCP hands out the
 VLAN's gateway as the **sole** DNS server. A public resolver offered as a fallback gets used

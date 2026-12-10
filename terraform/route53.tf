@@ -227,6 +227,9 @@ locals {
     null-mx = { name = local.public_zone, type = "MX", records = ["0 ."] }
     spf     = { name = local.public_zone, type = "TXT", records = ["v=spf1 -all"] }
     dmarc   = { name = "_dmarc.${local.public_zone}", type = "TXT", records = ["v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s"] }
+    # Any record at www shadows the wildcard, leaving www with no address: a visitor who
+    # guesses it never reaches the edge and gets banned for an unknown hostname.
+    www-spf = { name = "www.${local.public_zone}", type = "TXT", records = ["v=spf1 -all"] }
   }
 }
 

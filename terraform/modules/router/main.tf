@@ -20,15 +20,26 @@ resource "routeros_ip_dhcp_client" "dhcp_client" {
   interface = var.wan_interface
 }
 
+locals {
+  dns_upstreams = ["9.9.9.9", "149.112.112.112", "8.8.8.8", "1.1.1.1"]
+}
+
 resource "routeros_ip_dns" "dns-server" {
   allow_remote_requests = true
-  # FQDN address-list entries expire with the record's TTL; this keeps an address the DMZ
-  # was just handed in the egress allowlist while its connection opens.
+  # Applies to the dmz_egress FWD records' entries, which otherwise expire with the record
+  # while a connection to the address may still be opening.
   address_list_extra_time = "1h"
-  servers = [
-    "9.9.9.9", "149.112.112.112",
-    "8.8.8.8", "1.1.1.1"
-  ]
+  servers                 = local.dns_upstreams
+}
+
+resource "routeros_ip_dns_forwarders" "upstream" {
+  name        = "upstream"
+  dns_servers = local.dns_upstreams
+}
+
+resource "routeros_ip_cloud" "cloud" {
+  ddns_enabled = "auto"
+  update_time  = false
 }
 
 resource "routeros_ip_dns_record" "static" {
@@ -343,14 +354,17 @@ resource "routeros_ip_firewall_filter" "forward_invalid" {
   place_before     = routeros_ip_firewall_filter.forward_internet.id
 }
 
-resource "routeros_ip_firewall_addr_list" "dmz_egress" {
+resource "routeros_ip_dns_record" "dmz_egress" {
   for_each = merge(
     { for host in var.dmz_egress.https : "https/${host}" => { list = "dmz-egress-https", host = host } },
     { for host in var.dmz_egress.dns : "dns/${host}" => { list = "dmz-egress-dns", host = host } },
   )
 
-  list    = each.value.list
-  address = each.value.host
+  name         = each.value.host
+  type         = "FWD"
+  forward_to   = routeros_ip_dns_forwarders.upstream.name
+  address_list = each.value.list
+  comment      = "DMZ egress allowlist"
 }
 
 resource "routeros_ip_firewall_filter" "forward_dmz_egress_https" {
@@ -780,6 +794,8 @@ resource "routeros_ip_firewall_raw" "public_crowdsec_drop" {
   dst_port          = local.public_wan_ports
   in_interface_list = routeros_interface_list.wan_list.name
   src_address_list  = each.value
+  log               = true
+  log_prefix        = "public-blocked-crowdsec"
   comment           = "Public ports: drop CrowdSec-banned sources (${each.value})"
   place_before      = routeros_ip_firewall_raw.public_geo_accept["geo-us-a"].id
 }
@@ -803,6 +819,8 @@ resource "routeros_ip_firewall_raw" "public_drop" {
   protocol          = "tcp"
   dst_port          = local.public_wan_ports
   in_interface_list = routeros_interface_list.wan_list.name
+  log               = true
+  log_prefix        = "public-blocked-geo"
   comment           = "Public ports: drop everything not allowed above"
 }
 
@@ -842,6 +860,8 @@ resource "routeros_ip_firewall_filter" "forward_public_conn_limit" {
   connection_nat_state = "dstnat"
   connection_limit     = "${var.public_conn_limit},32"
   in_interface_list    = routeros_interface_list.wan_list.name
+  log                  = true
+  log_prefix           = "public-blocked-connlimit"
   comment              = "Public ingress: drop sources over ${var.public_conn_limit} concurrent connections"
   place_before         = routeros_ip_firewall_filter.forward_public_ingress[0].id
 }

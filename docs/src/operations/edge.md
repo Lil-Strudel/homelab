@@ -36,8 +36,11 @@ the journal. Images are pinned in `modules/edge/images.tf`.
 | `alloy` | — | Ships the journal to `alloy-dmz.lilstrudel.io`, the cluster's push-only log relay |
 | `lego.timer` | — | Daily renewal of the `*.lilstrudel.com` certificate into `/var/lib/lego` |
 
-HAProxy and the mirror, the two services that take connections from outside the host, run
-with a read-only root, every capability dropped and `no-new-privileges`. HAProxy's
+Every container but node-exporter runs with every capability dropped and
+`no-new-privileges`; HAProxy, the mirror and Alloy also get a read-only root. CrowdSec keeps
+a writable one because its hub upgrade rewrites data files that the image links in from its
+own filesystem, and fails on every start without it. That matters because CrowdSec and Alloy
+read text an attacker chooses: the TLS hostname in HAProxy's log line. HAProxy's
 `maxconn` is set to 2000; left unset, it derives one from the file-descriptor limit, over
 500,000.
 
@@ -156,7 +159,7 @@ ssh core@10.69.50.10
 From Management or `wg-management` only. Both the router (nothing
 else forwards into the DMZ) and the host's own nftables policy enforce that. The host
 accepts public keys only, for `core` only, with its single Terraform-managed ed25519 host
-key.
+key, and allows no forwarding of any kind (`DisableForwarding`).
 
 ## Updates
 
@@ -165,8 +168,9 @@ into a new version inside the window set by `reboot_window` — Tuesdays 04:00�
 
 ## Egress
 
-The DMZ has no general internet access. The router lets it reach two address lists, both
-built from hostnames the router resolves itself:
+The DMZ has no general internet access. The router lets it reach two address lists, filled
+by the router's DNS: each allowed hostname has a `FWD` record (forwarder `upstream`) that adds
+every address it answers with to its list:
 
 - `dmz-egress-https` on TCP `443`: the edge module's `egress_https_hosts` output — CrowdSec's
   central API and hub, Flatcar's update servers, Let's Encrypt, Route53, and Docker Hub (its
@@ -174,10 +178,13 @@ built from hostnames the router resolves itself:
 - `dmz-egress-dns` on `53`: the `lilstrudel.com` zone's own nameservers, which lego asks
   directly to confirm its challenge record has propagated.
 
-The edge resolves names through the router, so it gets the same answers the lists hold, and
-the router's `address-list-extra-time` keeps an address listed for an hour after its record
-expires. Anything else is logged with the prefix `dmz-egress-denied` and dropped, and
-the `DmzEgressDenied` alert fires:
+Because the edge resolves every name through the router, the address it is about to connect
+to is listed by the answer that told it the address, and stays listed for the record's TTL
+plus `address-list-extra-time` (1 hour). Hostname entries in the address list itself would
+not do: the router re-resolves them on its own schedule, and load-balanced names such as
+`api.crowdsec.net` and `registry-1.docker.io` hand each query a different few addresses, so
+the edge connects to ones the list does not hold. Anything else is logged with the prefix
+`dmz-egress-denied` and dropped, and the `DmzEgressDenied` alert fires:
 
 ```logql
 {job="routeros"} |= "dmz-egress-denied forward:"

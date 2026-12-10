@@ -5,6 +5,7 @@ AllowUsers core
 AuthenticationMethods publickey
 PasswordAuthentication no
 KbdInteractiveAuthentication no
+DisableForwarding yes
 UseDNS no
 PrintMotd no
 ClientAliveInterval 180
