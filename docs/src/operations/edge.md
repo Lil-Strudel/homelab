@@ -173,7 +173,7 @@ by the router's DNS: each allowed hostname has a `FWD` record (forwarder `upstre
 every address it answers with to its list:
 
 - `dmz-egress-https` on TCP `443`: the edge module's `egress_https_hosts` output — CrowdSec's
-  central API and hub, Flatcar's update servers, Let's Encrypt, Route53, and Docker Hub (its
+  central API, hub and version check, Flatcar's update servers, Let's Encrypt, Route53, and Docker Hub (its
   registry, auth, and the CloudFront and Cloudflare CDNs it redirects layer downloads to).
 - `dmz-egress-dns` on `53`: the `lilstrudel.com` zone's own nameservers, which lego asks
   directly to confirm its challenge record has propagated.
@@ -194,7 +194,11 @@ The `forward:` matters: the router also logs its own config changes, and a chang
 rule quotes the prefix.
 
 The likeliest cause is Docker Hub moving its layer downloads to another CDN, which breaks
-image pulls at the next reprovision. Add the new hostname to `egress_https_hosts`. Alloy
+image pulls at the next reprovision. Add the new hostname to `egress_https_hosts`. Only the
+names listed there are allowed, even when another name resolves to the same addresses:
+`version.crowdsec.net` shares Cloudflare addresses with `hub-data.crowdsec.net`, and
+CrowdSec restarts in a loop at startup without it. The denied connection's log line names only
+the address, so find the hostname in the failing service's own log. Alloy
 runs with `--disable-reporting`, so it never tries to send usage statistics.
 
 ## Intel AMT

@@ -37,11 +37,6 @@ resource "routeros_ip_dns_forwarders" "upstream" {
   dns_servers = local.dns_upstreams
 }
 
-resource "routeros_ip_cloud" "cloud" {
-  ddns_enabled = "auto"
-  update_time  = false
-}
-
 resource "routeros_ip_dns_record" "static" {
   for_each = var.dns_records
 
