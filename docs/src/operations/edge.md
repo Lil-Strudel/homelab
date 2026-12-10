@@ -125,6 +125,11 @@ upstream example sends `url`. Over HTTP/2, `url` is the absolute form,
 `https://host/path`, and AppSec rejects every such request as a malformed URI, which with
 a ban remediation blocks the whole site.
 
+When the bouncer cannot answer, HAProxy lets the request through unchecked (`set-on-error`
+in the SPOE config). That happens for about 30 seconds after every boot, until CrowdSec's
+local API is up; the router's lists still apply. Failing closed would take both services
+down whenever CrowdSec restarts.
+
 The local API listens on `127.0.0.1:8080` only (`config.yaml.local`); the mirror, the
 SPOA bouncer and `cscli` are its only clients.
 
