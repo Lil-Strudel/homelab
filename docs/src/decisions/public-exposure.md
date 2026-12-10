@@ -161,7 +161,36 @@ That is only safe if no exposed app builds absolute URLs from the `Host` header 
   (`/api/opds/...`, `/api/image/...`), never from the request host.
 - **Minecraft** has no links; its hostname problem is different (below).
 
-## Per-service gates
+## Milestone one: whole services
+
+The first milestone exposes Audiobookshelf and Kavita **whole** — web UI included — so
+the people using them can do so from a browser, not only from Lissen and KOReader. The
+per-service gates below (a header secret, path allowlists, proxy basic auth) are deferred
+to a later milestone; the design keeps their place.
+
+That moves the line of defence. Each app's own login is now the authentication, and every
+endpoint either app serves is reachable by anyone who passes the earlier layers. What still
+holds in front of it:
+
+- **Layers 1 and 2 unchanged.** US-only and CrowdSec bans at the router; at the proxy, only
+  the published hostnames get a TLS handshake, and those hostnames appear nowhere public
+  (wildcard certificate, wildcard DNS, names kept in SOPS).
+- **CrowdSec AppSec on every request** — the WAF and virtual patching for known CVEs in
+  exactly the kind of app being exposed — plus the HTTP behaviour scenarios (probing,
+  crawling, sensitive-file access, login brute force) fed from HAProxy's logs.
+- **Per-IP rate limits at the proxy**, tightest on the login endpoints.
+- **Cheap path denials that cost a browser nothing:** Kavita's `/api/plugin/` (it trades an
+  auth key for a full session token) and any API documentation endpoints; Audiobookshelf's
+  `/feed/` and share links, which are not wanted.
+- **Keeping both apps current.** Renovate already tracks their images; with the whole app
+  exposed, a stale release is the realistic way in, so their updates get merged promptly.
+- **Account hygiene.** Strong unique passwords, no shared accounts, and each person's
+  library access limited in the app.
+
+Both apps also support OIDC, so a later milestone can put a single sign-on provider with
+passkeys in front of both without giving up browser access.
+
+## Per-service gates (later milestone)
 
 The method is the same for each: run the gate in **log-only** mode first, drive the real
 client from outside the house (a phone hotspot), collect every path and method it uses,
