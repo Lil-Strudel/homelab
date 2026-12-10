@@ -22,6 +22,40 @@ reprovision and every reinstall, and Terraform pins it when it connects. Add it 
 cd terraform && terraform output -raw edge_host_key >> ~/.ssh/known_hosts
 ```
 
+## What runs
+
+Every service is a container under its own systemd unit, on the host network, logging to
+the journal. Images are pinned in `modules/edge/images.tf`.
+
+| Unit | Listens | Role |
+| --- | --- | --- |
+| `haproxy` | `8443` (public), `8405` (metrics) | The public entry point. Today it drops every connection silently after logging its SNI; the router will forward WAN `443` here |
+| `crowdsec` | `8080` (local API, closed by the firewall), `6060` (metrics) | Engine and local API; reads HAProxy's log over syslog on `127.0.0.1:4242` and pulls the community blocklist |
+| `crowdsec-mirror` | `41412` (router only) | Serves CrowdSec's decisions as plain text for the router's hourly refresh |
+| `node-exporter` | `9100` | Host metrics |
+| `alloy` | — | Ships the journal to `alloy-dmz.lilstrudel.io`, the cluster's push-only log relay |
+| `lego.timer` | — | Daily renewal of the `*.lilstrudel.com` certificate into `/var/lib/lego` |
+
+The cluster scrapes the three metrics ports (`VMScrapeConfig` `edge`), and the edge's logs
+land in Loki as `{job="edge"}`, labelled by `unit` and `container`.
+
+### CrowdSec's bouncer key
+
+The mirror authenticates to CrowdSec with a Terraform-generated key, registered from the
+`BOUNCER_KEY_mirror_<fingerprint>` variable. The fingerprint is part of the name because
+the container never re-keys a bouncer that already exists, and CrowdSec's database
+survives reprovisions — a renamed bouncer is the only way a new key takes effect. A stale
+bouncer left over from an old key can be removed with `docker exec crowdsec cscli bouncers
+delete <name>`.
+
+### The certificate
+
+lego uses the `homelab-edge-acme` IAM user, which can only write `_acme-challenge` TXT records
+in the public zone. Its propagation check asks Route53 directly
+(`--dns.propagation.disable-rns`): the router's resolver caches the "no such record" answer
+from just before the record is created and would fail the check. Force a run with
+`sudo systemctl start lego.service`.
+
 ## Install (once)
 
 1. **BIOS.** Turn off Intel AMT / ME networking (MEBx), set a BIOS password, and allow
@@ -65,7 +99,9 @@ Edit the module or its templates, then `terraform plan` / `apply`. A changed con
 replaces `terraform_data.reprovision`, which copies the new Ignition config to the host,
 stages it with `flatcar-reset --ignition-file`, and reboots. Ignition runs again from a
 clean root filesystem, so nothing configured by the old version survives — except the
-paths in `keep_paths` (`/var/log` today). Expect about a minute of downtime.
+paths in `keep_paths`: `/var/log`, `/var/lib/crowdsec` (decisions, registrations),
+`/var/lib/lego` (the certificate and ACME account, so reprovisions never touch Let's
+Encrypt's rate limits), and `/var/lib/alloy` (journal positions, so nothing is shipped twice). Expect about a minute of downtime.
 
 Terraform connects as `core` with the admin key from SOPS, so nothing needs to be in your
 SSH agent — but the apply has to run from Management or `wg-management`.

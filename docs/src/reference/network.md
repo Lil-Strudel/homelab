@@ -166,7 +166,7 @@ Trusted — is reachable only from Management and `wg-management`.
 | Guest (20) | ✅ | — | fully isolated (also wants AP client isolation) |
 | Security (30) | ❌ | — | fully isolated |
 | IoT (40) | ✅ | — | isolated from every other VLAN; devices on `Strudel-IoT` need the cloud to register |
-| DMZ (50) | ✅ | — | the edge host; nothing is exposed through it yet. New outbound connections are logged (`dmz-egress`) |
+| DMZ (50) | ✅ | the log relay `10.69.65.46:443` | the edge host; one pinhole per destination it needs (`dmz_pinholes`). New outbound connections are logged (`dmz-egress`) |
 | Trusted (60) | ✅ | SNMP to the UPS cards | cluster nodes; pods reach services in-cluster, never through the router |
 | Management (100) | ✅ | everything | the admin plane |
 | `wg-home` | ✅ | Home, `10.69.65.0/24` | user plane; no Trusted, no Management, no router admin |
@@ -176,6 +176,10 @@ The two service rules match on **`dst-address = 10.69.65.0/24`**, not on an out-
 Service traffic egresses via `Trusted_VLAN` toward whichever node holds the backend, so an
 interface match would hand out the nodes along with the services. The range is never a
 source — pod traffic leaves SNAT'd to a node address — so it needs no source-side rule.
+
+Trusted has one hole into the DMZ: **TCP to the edge host's metrics ports**, so the cluster's
+vmagent can scrape it. Pod egress is SNAT'd to a node address, so the rule matches the whole
+VLAN; the edge's own firewall narrows it to the same ports.
 
 Trusted has exactly one hole into Management: **UDP 161 to the `SNMP_Targets` address
 list** (the two UPS cards, from `snmp_targets` in `terraform/main.tf`), so the in-cluster
@@ -246,6 +250,13 @@ The DMZ gets an anti-spoofing pair in the same chain: DHCP discovery from `0.0.0
 accepted, then anything arriving on `DMZ_VLAN` not sourced from `10.69.50.0/24` is dropped.
 `rp_filter` is loose, so the default route would otherwise make any source look valid —
 and the edge host's NIC carries an Intel AMT stack on a foreign address.
+
+The **public ports** (only `443` today, forwarded to the edge host's `8443` once public
+ingress is switched on) get their own filter at the end of the chain: drop sources in
+either CrowdSec list, accept sources in either US list, drop the rest. It matches the WAN
+interface and those ports only — the WireGuard ports stay open from anywhere. Both lists are
+refreshed by router scripts on a schedule; see
+[Decisions → Public Exposure](../decisions/public-exposure.md#crowdsec-and-the-router-in-tandem).
 
 The ICMP pair's order is load-bearing: the accept must precede the drop, or every WAN ICMP
 packet is discarded instead of just the excess — which black-holes path-MTU discovery.

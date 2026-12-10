@@ -277,8 +277,11 @@ Minecraft's security rests on the name.
 ## CrowdSec and the router, in tandem
 
 **The router pulls; the edge never pushes.** A RouterOS scheduler fetches the
-blocklist-mirror's `plain_text` output from the edge, checks that every line is an IPv4
-address or CIDR, and loads it into a `crowdsec` address list with a timeout. The edge holds
+blocklist-mirror's `plain_text` output from the edge every hour, keeps only lines that are a
+well-formed IPv4 address or a CIDR no wider than `/16`, and loads them into a `crowdsec`
+address list. The `/16` floor means even a compromised edge cannot ban whole regions of the
+internet; IPv6 entries are dropped, since nothing routes IPv6 here. The mirror listens on
+plain HTTP inside the DMZ and answers only the router's address. The edge holds
 no RouterOS credentials — RouterOS groups cannot narrow `write` to one address list, so an
 API bouncer would hand the most exposed machine on the network write access to the router.
 
@@ -291,9 +294,24 @@ on the first event, short at first and escalating on repeats, and reaches the ro
 one fetch.
 
 **Geo allowlist.** The US is about 30,000 aggregated IPv4 prefixes — far too many for
-Terraform resources. A second scheduler script refreshes a `geo-us` address list from an
-aggregated country list, with each entry's timeout longer than the refresh interval. If the
-refresh stops, entries expire and the public path **fails closed**; the LAN is unaffected.
+Terraform resources. The same script, rendered a second time, refreshes a `geo-us` list
+weekly from ipdeny's aggregated country list over HTTPS, accepting prefixes as wide as `/6`
+(the US holds several `/6` and `/7` allocations).
+
+Both scripts share three properties:
+
+- **Two lists, swapped.** Each refresh fills whichever of `<name>-a` and `<name>-b` is empty,
+  then empties the other, and the filter references both — there is never a moment with no
+  list loaded. RouterOS scripting has no indexed lookups, so diffing in place would be
+  quadratic.
+- **Dynamic entries.** Every entry carries a TTL longer than its refresh interval (15 days for
+  geo, 3 hours for CrowdSec). Static entries are written to flash and logged as config
+  changes, one line per entry — 30,000 of each a week.
+- **A bad fetch changes nothing.** A failed download, or fewer entries than the list's floor
+  (10,000 for geo), keeps the previous list. If refreshes keep failing, entries expire: the
+  geo list then **fails closed** and the CrowdSec list empties. After a router reboot both start
+  empty until the boot-time refresh runs, so the public path is closed for that minute. The LAN
+  is never affected.
 
 Both lists are enforced in `raw` prerouting, matched on the WAN interface **and** the
 forwarded ports only. The WireGuard listen ports are deliberately outside it, so the VPN
@@ -339,9 +357,12 @@ HAProxy before anything is written.
 3. **The edge stack, still exposing nothing.** HAProxy with no backends (every connection
    dropped), CrowdSec, the relay, metrics, the router's two list scripts. Then open dst-nat
    on `443` and watch for a week: what arrives, what CrowdSec decides, whether the lists sync.
-4. **Kavita** — the smallest surface. Log-only from a KOReader device outside the house, then
-   enforce.
-5. **Audiobookshelf.** Log-only with Lissen, derive the path allowlist, enforce.
+   Opening is one switch — setting `public_ingress_ip` creates the dst-nat rule, its forward
+   rule, and the public wildcard record together.
+4. **Kavita and Audiobookshelf, whole** (milestone one): TLS termination with the wildcard
+   certificate, the CrowdSec bouncer and AppSec, rate limits, the cheap path denials, and the
+   SNI allowlist growing from nothing to the two hostnames.
+5. **Per-service gates** (later milestone), or single sign-on in front of both.
 6. **Minecraft.** Edge mc-router, the cluster-side flags and annotations, the wake allowlist,
    the SRV records, the second dst-nat.
 7. **Egress.** Turn the logged edge egress into an allowlist.
@@ -358,8 +379,6 @@ HAProxy before anything is written.
 - mc-router: that the address it puts in a generated header (override `true`) is the
   client's from the edge's PROXY header, not the edge's own.
 - Kavita's KOReader sync endpoint: users have reported `400` and `404` responses from it.
-- RouterOS handling a ~460 KB fetched list (reading the file in chunks).
 - The CrowdSec SPOA bouncer is still labelled beta, and does not inspect request bodies
   over about 50 KB.
-- `flatcar-reset --keep-paths` side effects on a real reprovision.
 - That ShelfPlayer and plappa send the custom header on stream requests, not just API calls.
