@@ -257,7 +257,7 @@ module "router" {
 
   enforce_firewall = true
 
-  internet_vlans = ["Home", "Guest", "IoT", "DMZ", "Trusted", "Management"]
+  internet_vlans = ["Home", "Guest", "IoT", "Trusted", "Management"]
 
   trunk_ports = ["sfp-sfpplus2", "ether10"]
   access_ports = {
@@ -304,6 +304,10 @@ module "router" {
   address_list_sources = {
     geo-us   = { url = "https://www.ipdeny.com/ipblocks/data/aggregated/us-aggregated.zone", interval = "1w", min_prefix = 6, min_entries = 10000, ttl = "15d" }
     crowdsec = { url = module.edge.blocklist_url, interval = "1h", min_prefix = 16, min_entries = 1, ttl = "3h" }
+  }
+  dmz_egress = {
+    https = module.edge.egress_https_hosts
+    dns   = [for ns in data.aws_route53_zone.public.name_servers : trimsuffix(ns, ".")]
   }
   dmz_pinholes = {
     "alloy-dmz" = { address = local.services["alloy-dmz.lilstrudel.io"].ip, protocol = "tcp", port = 443 }

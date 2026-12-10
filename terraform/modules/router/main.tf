@@ -22,6 +22,9 @@ resource "routeros_ip_dhcp_client" "dhcp_client" {
 
 resource "routeros_ip_dns" "dns-server" {
   allow_remote_requests = true
+  # FQDN address-list entries expire with the record's TTL; this keeps an address the DMZ
+  # was just handed in the egress allowlist while its connection opens.
+  address_list_extra_time = "1h"
   servers = [
     "9.9.9.9", "149.112.112.112",
     "8.8.8.8", "1.1.1.1"
@@ -340,16 +343,50 @@ resource "routeros_ip_firewall_filter" "forward_invalid" {
   place_before     = routeros_ip_firewall_filter.forward_internet.id
 }
 
-# Passthrough: logs the DMZ's new outbound connections so its egress can later be narrowed
-# to what it actually uses.
+resource "routeros_ip_firewall_addr_list" "dmz_egress" {
+  for_each = merge(
+    { for host in var.dmz_egress.https : "https/${host}" => { list = "dmz-egress-https", host = host } },
+    { for host in var.dmz_egress.dns : "dns/${host}" => { list = "dmz-egress-dns", host = host } },
+  )
+
+  list    = each.value.list
+  address = each.value.host
+}
+
+resource "routeros_ip_firewall_filter" "forward_dmz_egress_https" {
+  chain              = "forward"
+  action             = "accept"
+  protocol           = "tcp"
+  dst_port           = "443"
+  in_interface       = "DMZ_VLAN"
+  out_interface_list = routeros_interface_list.wan_list.name
+  dst_address_list   = "dmz-egress-https"
+  comment            = "DMZ egress allowlist: HTTPS"
+  place_before       = routeros_ip_firewall_filter.forward_dmz_egress_log.id
+}
+
+resource "routeros_ip_firewall_filter" "forward_dmz_egress_dns" {
+  for_each = toset(["udp", "tcp"])
+
+  chain              = "forward"
+  action             = "accept"
+  protocol           = each.value
+  dst_port           = "53"
+  in_interface       = "DMZ_VLAN"
+  out_interface_list = routeros_interface_list.wan_list.name
+  dst_address_list   = "dmz-egress-dns"
+  comment            = "DMZ egress allowlist: authoritative DNS (${each.value})"
+  place_before       = routeros_ip_firewall_filter.forward_dmz_egress_log.id
+}
+
 resource "routeros_ip_firewall_filter" "forward_dmz_egress_log" {
   chain              = "forward"
   action             = "log"
   connection_state   = "new"
   in_interface       = "DMZ_VLAN"
   out_interface_list = routeros_interface_list.wan_list.name
-  log_prefix         = "dmz-egress"
-  comment            = "Log DMZ egress"
+  log_prefix         = "dmz-egress-denied"
+  comment            = "Log DMZ egress outside the allowlist"
   place_before       = routeros_ip_firewall_filter.forward_internet.id
 }
 

@@ -24,3 +24,19 @@ output "public_port" {
 output "blocklist_url" {
   value = "http://${local.ip}:${local.blocklist_port}/security/blocklist"
 }
+
+output "egress_https_hosts" {
+  description = "Hostnames the edge reaches on TCP 443: CrowdSec's central API and hub, Flatcar updates, ACME and Route53, and Docker Hub for image pulls at reprovision"
+  value = [
+    "api.crowdsec.net",
+    "hub-data.crowdsec.net",
+    "public.update.flatcar-linux.net",
+    "update.release.flatcar-linux.net",
+    "acme-v02.api.letsencrypt.org",
+    "route53.amazonaws.com",
+    "registry-1.docker.io",
+    "auth.docker.io",
+    "production.cloudfront.docker.com",
+    "production.cloudflare.docker.com",
+  ]
+}

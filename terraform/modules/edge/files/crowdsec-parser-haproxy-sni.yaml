@@ -1,0 +1,18 @@
+name: edge/haproxy-sni
+description: Connections logged by the edge's HAProxy sni log-profile
+filter: "evt.Parsed.program == 'haproxy'"
+onsuccess: next_stage
+grok:
+  pattern: '^%{IP:source_ip}:%{INT:source_port} %{NOTSPACE:frontend} sni="%{DATA:sni}" bytes_in=%{INT:bytes_in} duration_ms=%{INT:duration_ms} state=%{NOTSPACE:termination_state}$'
+  apply_on: message
+statics:
+  - meta: log_type
+    value: haproxy_sni
+  - meta: service
+    value: haproxy
+  - meta: source_ip
+    expression: evt.Parsed.source_ip
+  - meta: frontend
+    expression: evt.Parsed.frontend
+  - meta: sni
+    expression: evt.Parsed.sni

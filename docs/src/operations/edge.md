@@ -44,6 +44,30 @@ with a read-only root, every capability dropped and `no-new-privileges`. HAProxy
 The cluster scrapes the three metrics ports (`VMScrapeConfig` `edge`), and the edge's logs
 land in Loki as `{job="edge"}`, labelled by `unit` and `container`.
 
+### CrowdSec's scenario and bans
+
+HAProxy sends CrowdSec the same `sni` log line it writes to the journal. A local parser,
+`edge/haproxy-sni`, reads it, and one local scenario, `edge/unknown-sni`, triggers on the
+first connection to the public frontend whose hostname is not in the module's
+`sni_allowlist` — including no hostname at all, which is how scanners connect by IP. The
+allowlist is empty until a service is exposed, so today every connection is a ban.
+
+`profiles.yaml` sets the length: 1 hour for an address's first ban, then four times as long
+for each earlier ban still in CrowdSec's database (4 h, 16 h, 64 h), capped at 7 days.
+The first ban is short because a mobile carrier's CGNAT address can be shared by a scanner
+and a real user. Private addresses are never banned (`crowdsecurity/whitelists`), so
+testing from the LAN is safe. A test from a phone on cellular gets that phone's
+address banned at the router for the next hour. Lift it with
+`docker exec crowdsec cscli decisions delete --ip <address>`, then wait for the next hourly
+pull, or run it now (see below).
+
+The local API listens on `127.0.0.1:8080` only (`config.yaml.local`); the mirror and
+`cscli` are the only clients.
+
+The wildcard certificate's expiry is published as `edge_certificate_not_after_seconds` by
+`certificate-metric.sh`, which `lego.service` runs after every attempt, through
+node-exporter's textfile collector.
+
 ### CrowdSec's bouncer key
 
 The mirror authenticates to CrowdSec with a Terraform-generated key, registered from the
@@ -136,13 +160,27 @@ into a new version inside the window set by `reboot_window` — Tuesdays 04:00�
 
 ## Egress
 
-The DMZ still has open internet access. The router logs every new outbound connection
-from it with the prefix `dmz-egress`, which reaches Loki through the router's syslog, so
-the eventual allowlist can be read straight from the logs:
+The DMZ has no general internet access. The router lets it reach two address lists, both
+built from hostnames the router resolves itself:
+
+- `dmz-egress-https` on TCP `443`: the edge module's `egress_https_hosts` output — CrowdSec's
+  central API and hub, Flatcar's update servers, Let's Encrypt, Route53, and Docker Hub (its
+  registry, auth, and the CloudFront and Cloudflare CDNs it redirects layer downloads to).
+- `dmz-egress-dns` on `53`: the `lilstrudel.com` zone's own nameservers, which lego asks
+  directly to confirm its challenge record has propagated.
+
+The edge resolves names through the router, so it gets the same answers the lists hold, and
+the router's `address-list-extra-time` keeps an address listed for an hour after its record
+expires. Anything else is logged with the prefix `dmz-egress-denied` and dropped, and
+the `DmzEgressDenied` alert fires:
 
 ```logql
-{job="routeros"} |= "dmz-egress"
+{job="routeros"} |= "dmz-egress-denied"
 ```
+
+The likeliest cause is Docker Hub moving its layer downloads to another CDN, which breaks
+image pulls at the next reprovision. Add the new hostname to `egress_https_hosts`. Alloy
+runs with `--disable-reporting`, so it never tries to send usage statistics.
 
 ## Intel AMT
 
@@ -167,7 +205,7 @@ The router's schedulers run `refresh-geo-us` weekly and `refresh-crowdsec` hourl
 now, use the router's terminal (`/system script run refresh-crowdsec`), or send that same
 line to the REST API's `/execute`. Don't use the REST `/system/script/run` endpoint: under
 it, `/file read` comes back empty, so the script finds 0 entries and keeps the previous list.
-The result is logged as `crowdsec: loaded N entries into …`.
+The result is logged as `loaded N entries into crowdsec-a` (or `-b`). The router sends the `crowdsec:` prefix as the syslog tag, so Loki stores the line without it.
 
 ## Recovery
 

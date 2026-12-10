@@ -169,3 +169,11 @@ variable "public_conn_limit" {
   type        = number
   default     = 32
 }
+
+variable "dmz_egress" {
+  description = "Hostnames the DMZ may reach on the internet: HTTPS on 443, and authoritative nameservers on 53. Resolved by the router into address lists."
+  type = object({
+    https = list(string)
+    dns   = list(string)
+  })
+}

@@ -22,9 +22,15 @@ locals {
   files = [
     { path = "/etc/edge/haproxy/haproxy.cfg", mode = "0644", contents = file("${path.module}/files/haproxy.cfg") },
     { path = "/etc/edge/crowdsec/acquis.d/haproxy.yaml", mode = "0644", contents = file("${path.module}/files/crowdsec-acquis-haproxy.yaml") },
+    { path = "/etc/edge/crowdsec/config.yaml.local", mode = "0644", contents = file("${path.module}/files/crowdsec-config.yaml.local") },
+    { path = "/etc/edge/crowdsec/profiles.yaml", mode = "0644", contents = file("${path.module}/files/crowdsec-profiles.yaml") },
+    { path = "/etc/edge/crowdsec/parsers/edge-haproxy-sni.yaml", mode = "0644", contents = file("${path.module}/files/crowdsec-parser-haproxy-sni.yaml") },
+    { path = "/etc/edge/crowdsec/scenarios/edge-unknown-sni.yaml", mode = "0644", contents = templatefile("${path.module}/files/crowdsec-scenario-unknown-sni.yaml.tftpl", {
+      sni_allowlist = var.sni_allowlist
+    }) },
     # The key's fingerprint is in the bouncer name: the container never re-keys an existing
     # bouncer, and CrowdSec's database outlives reprovisions.
-    { path = "/etc/edge/crowdsec/crowdsec.env", mode = "0600", contents = "BOUNCER_KEY_mirror_${substr(sha256(random_password.mirror_key.result), 0, 8)}=${random_password.mirror_key.result}\nCOLLECTIONS=crowdsecurity/haproxy\nCUSTOM_HOSTNAME=${var.hostname}\n" },
+    { path = "/etc/edge/crowdsec/crowdsec.env", mode = "0600", contents = "BOUNCER_KEY_mirror_${substr(sha256(random_password.mirror_key.result), 0, 8)}=${random_password.mirror_key.result}\nCOLLECTIONS=crowdsecurity/haproxy\nCUSTOM_HOSTNAME=${var.hostname}\nLOCAL_API_URL=http://127.0.0.1:8080\n" },
     { path = "/etc/edge/crowdsec/blocklist-mirror.yaml", mode = "0600", contents = templatefile("${path.module}/files/blocklist-mirror.yaml.tftpl", {
       lapi_key    = random_password.mirror_key.result
       trusted_ips = [var.gateway]
@@ -35,10 +41,19 @@ locals {
       AWS_HOSTED_ZONE_ID    = var.acme.hosted_zone_id
       AWS_REGION            = "us-east-1"
     } : "${k}=${v}\n"]) },
+    { path = "/etc/edge/certificate-metric.sh", mode = "0755", contents = file("${path.module}/files/certificate-metric.sh") },
     { path = "/etc/edge/alloy/config.alloy", mode = "0644", contents = templatefile("${path.module}/files/config.alloy.tftpl", {
       relay_url = var.log_relay_url
     }) },
   ]
+
+  crowdsec_mounts = {
+    "acquis.d/haproxy.yaml"           = "acquis.d/haproxy.yaml"
+    "config.yaml.local"               = "config.yaml.local"
+    "profiles.yaml"                   = "profiles.yaml"
+    "parsers/edge-haproxy-sni.yaml"   = "parsers/s01-parse/edge-haproxy-sni.yaml"
+    "scenarios/edge-unknown-sni.yaml" = "scenarios/edge-unknown-sni.yaml"
+  }
 
   containers = {
     haproxy = {
@@ -51,7 +66,7 @@ locals {
     crowdsec = {
       description = "CrowdSec engine and local API"
       pre         = ["mkdir -p /var/lib/crowdsec/data /var/lib/crowdsec/config"]
-      run_args    = "--env-file /etc/edge/crowdsec/crowdsec.env -v /var/lib/crowdsec/data:/var/lib/crowdsec/data -v /var/lib/crowdsec/config:/etc/crowdsec -v /etc/edge/crowdsec/acquis.d/haproxy.yaml:/etc/crowdsec/acquis.d/haproxy.yaml:ro"
+      run_args    = "--env-file /etc/edge/crowdsec/crowdsec.env -v /var/lib/crowdsec/data:/var/lib/crowdsec/data -v /var/lib/crowdsec/config:/etc/crowdsec${join("", [for src, dst in local.crowdsec_mounts : " -v /etc/edge/crowdsec/${src}:/etc/crowdsec/${dst}:ro"])}"
       image       = local.images.crowdsec
       command     = ""
     }
@@ -67,14 +82,14 @@ locals {
       pre         = []
       run_args    = "--read-only --pid host -v /:/host:ro,rslave"
       image       = local.images.node_exporter
-      command     = "--path.rootfs=/host --web.listen-address=:9100"
+      command     = "--path.rootfs=/host --web.listen-address=:9100 --collector.textfile.directory=/host/var/lib/node-exporter"
     }
     alloy = {
       description = "Grafana Alloy (journal to the cluster's DMZ log relay)"
       pre         = ["mkdir -p /var/lib/alloy"]
       run_args    = "-v /var/log/journal:/var/log/journal:ro -v /etc/machine-id:/etc/machine-id:ro -v /var/lib/alloy:/var/lib/alloy -v /etc/edge/alloy/config.alloy:/etc/alloy/config.alloy:ro"
       image       = local.images.alloy
-      command     = "run --server.http.listen-addr=127.0.0.1:12345 --storage.path=/var/lib/alloy /etc/alloy/config.alloy"
+      command     = "run --server.http.listen-addr=127.0.0.1:12345 --storage.path=/var/lib/alloy --disable-reporting /etc/alloy/config.alloy"
     }
   }
 }

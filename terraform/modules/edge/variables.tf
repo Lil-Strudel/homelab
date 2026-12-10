@@ -72,3 +72,10 @@ variable "acme" {
   })
   sensitive = true
 }
+
+variable "sni_allowlist" {
+  description = "TLS hostnames the edge serves. A connection naming any other host, or none, is dropped and its source banned."
+  type        = list(string)
+  default     = []
+  sensitive   = true
+}

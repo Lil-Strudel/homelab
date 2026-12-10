@@ -73,9 +73,14 @@ itself cannot own a wildcard: it matches record names literally, and Route53 ret
 linked by name anyway, so the `CNAME` gives nothing away.
 
 **The public hostnames are secrets.** This repository is public, so a non-obvious name
-committed in plain text is an obvious one. The HTTP hostnames live in SOPS
-(`terraform/secrets.sops.yaml`) and are rendered into the edge config at plan time. Minecraft
-is the exception — see its section.
+committed in plain text is an obvious one. And CT already lists every internal name under
+`lilstrudel.io` (`kavita`, `audiobookshelf`, …), so the matching names under
+`lilstrudel.com` would be the first guesses. Each HTTP hostname is two words from a baking
+list plus four random characters (about 32 bits). That is easy to type into a reader app, and
+out of reach for guessing: every wrong guess is an unknown SNI, banned on the first
+connection. The names are generated once and live in SOPS (`terraform/secrets.sops.yaml`,
+`public_hostname_<service>`); they are rendered into the edge config, the SNI allowlist and
+the CrowdSec scenario at plan time. Minecraft is the exception — see its section.
 
 ## The edge host
 
@@ -296,7 +301,10 @@ The mirror's `mikrotik` format is **never** used: it serves RouterOS commands me
 Custom scenarios carry the strongest signal, because no legitimate client ever trips them:
 an unknown SNI, a gated host without its secret, an unknown Minecraft hostname. Each bans
 on the first event, short at first and escalating on repeats, and reaches the router within
-one fetch.
+one fetch. The first, the unknown SNI, is live: an hour for the first ban, four times longer
+for each repeat, capped at a week. A short first ban limits the damage when a scanner shares
+a carrier's CGNAT address with a real user. Details:
+[Edge Host → CrowdSec's scenario and bans](../operations/edge.md#crowdsecs-scenario-and-bans).
 
 **Geo allowlist.** The US is about 30,000 aggregated IPv4 prefixes — far too many for
 Terraform resources. The same script, rendered a second time, refreshes a `geo-us` list
@@ -332,7 +340,7 @@ All generated from `expose` in `local.services`:
 | Edge → cluster | one pinhole per exposed service: its `10.69.65.x` and port, nothing else |
 | Edge → router | DNS, NTP, ICMP. No router administration |
 | Edge → cluster log relay | the relay's address and port only (below) |
-| Edge → internet | open for now, with new connections logged to Loki; tightened to an allowlist once the real set is known |
+| Edge → internet | an allowlist of hostnames on `443`, plus the public zone's nameservers on `53`; anything else is logged and dropped |
 | Management, `wg-management` → edge | SSH (already covered by the Management rules) |
 | Trusted → edge | metrics ports only, so vmagent can scrape |
 | Router → edge | the blocklist-mirror port |
@@ -370,7 +378,8 @@ HAProxy before anything is written.
 5. **Per-service gates** (later milestone), or single sign-on in front of both.
 6. **Minecraft.** Edge mc-router, the cluster-side flags and annotations, the wake allowlist,
    the SRV records, the second dst-nat.
-7. **Egress.** Turn the logged edge egress into an allowlist.
+7. **Egress.** Turn the logged edge egress into an allowlist. Done ahead of step 4, while the
+   logged set was small: CrowdSec, Flatcar updates, ACME, Route53 and Docker Hub.
 8. **Docs.** An operations runbook (adding a person, exposing a service), and updates to
    *Reference → Network*, *Architecture*, and *Reference → Versions*, with Renovate
    `customManagers` for the container images pinned in the Butane config.
