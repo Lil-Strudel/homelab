@@ -142,3 +142,24 @@ variable "dmz_pinholes" {
     port     = number
   }))
 }
+
+variable "address_list_sources" {
+  description = "Address lists the router refreshes on a schedule, keyed by list name: where to fetch them, the widest prefix accepted, and the fewest entries that count as a good fetch"
+  type = map(object({
+    url         = string
+    interval    = string
+    min_prefix  = number
+    min_entries = number
+    ttl         = string
+  }))
+}
+
+variable "public_ports" {
+  description = "WAN ports forwarded to the edge host, mapped WAN port -> edge port. The geo and CrowdSec filters apply to these ports only; the WireGuard ports stay open from anywhere."
+  type        = map(number)
+}
+
+variable "public_ingress_enabled" {
+  description = "Whether the public ports are actually forwarded. False keeps the filters in place with nothing behind them."
+  type        = bool
+}

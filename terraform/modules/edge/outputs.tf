@@ -20,3 +20,7 @@ output "metrics_ports" {
 output "public_port" {
   value = local.public_port
 }
+
+output "blocklist_url" {
+  value = "http://${local.ip}:${local.blocklist_port}/security/blocklist"
+}

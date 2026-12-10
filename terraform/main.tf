@@ -296,8 +296,15 @@ module "router" {
 
   snmp_targets = ["10.69.100.40", "10.69.100.41"]
 
-  edge_address       = module.edge.ip
-  edge_metrics_ports = module.edge.metrics_ports
+  edge_address           = module.edge.ip
+  edge_metrics_ports     = module.edge.metrics_ports
+  public_ports           = { "443" = module.edge.public_port }
+  public_ingress_enabled = local.public_ingress_ip != ""
+
+  address_list_sources = {
+    geo-us   = { url = "https://www.ipdeny.com/ipblocks/data/aggregated/us-aggregated.zone", interval = "1w", min_prefix = 6, min_entries = 10000, ttl = "15d" }
+    crowdsec = { url = module.edge.blocklist_url, interval = "1h", min_prefix = 16, min_entries = 1, ttl = "3h" }
+  }
   dmz_pinholes = {
     "alloy-dmz" = { address = local.services["alloy-dmz.lilstrudel.io"].ip, protocol = "tcp", port = 443 }
   }

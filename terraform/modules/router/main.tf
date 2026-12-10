@@ -694,3 +694,103 @@ resource "routeros_routing_bgp_connection" "peer" {
     ignore_changes = [add_path_out, router_id]
   }
 }
+
+#########################
+# Scheduled address lists
+#########################
+# Each list alternates between <name>-a and <name>-b: a refresh fills the idle one, then
+# empties the other, so there is never a moment with no list loaded. Entries carry a TTL so
+# they stay dynamic: static ones are written to flash and logged as config changes, one
+# line per entry.
+resource "routeros_system_script" "address_list_refresh" {
+  for_each = var.address_list_sources
+
+  name                     = "refresh-${each.key}"
+  policy                   = ["ftp", "read", "write", "test"]
+  dont_require_permissions = false
+  source = templatefile("${path.module}/scripts/address-list-refresh.rsc.tftpl", {
+    url         = each.value.url
+    list        = each.key
+    min_prefix  = each.value.min_prefix
+    min_entries = each.value.min_entries
+    ttl         = each.value.ttl
+  })
+}
+
+resource "routeros_system_scheduler" "address_list_refresh" {
+  for_each = var.address_list_sources
+
+  name       = "refresh-${each.key}"
+  start_time = "startup"
+  interval   = each.value.interval
+  policy     = ["ftp", "read", "write", "test"]
+  on_event   = "/system script run ${routeros_system_script.address_list_refresh[each.key].name}"
+}
+
+#################
+# Public ingress
+#################
+locals {
+  public_wan_ports = join(",", keys(var.public_ports))
+}
+
+resource "routeros_ip_firewall_raw" "public_crowdsec_drop" {
+  for_each = toset(["crowdsec-a", "crowdsec-b"])
+
+  chain             = "prerouting"
+  action            = "drop"
+  protocol          = "tcp"
+  dst_port          = local.public_wan_ports
+  in_interface_list = routeros_interface_list.wan_list.name
+  src_address_list  = each.value
+  comment           = "Public ports: drop CrowdSec-banned sources (${each.value})"
+  place_before      = routeros_ip_firewall_raw.public_geo_accept["geo-us-a"].id
+}
+
+resource "routeros_ip_firewall_raw" "public_geo_accept" {
+  for_each = toset(["geo-us-a", "geo-us-b"])
+
+  chain             = "prerouting"
+  action            = "accept"
+  protocol          = "tcp"
+  dst_port          = local.public_wan_ports
+  in_interface_list = routeros_interface_list.wan_list.name
+  src_address_list  = each.value
+  comment           = "Public ports: allow US sources (${each.value})"
+  place_before      = routeros_ip_firewall_raw.public_drop.id
+}
+
+resource "routeros_ip_firewall_raw" "public_drop" {
+  chain             = "prerouting"
+  action            = "drop"
+  protocol          = "tcp"
+  dst_port          = local.public_wan_ports
+  in_interface_list = routeros_interface_list.wan_list.name
+  comment           = "Public ports: drop everything not allowed above"
+}
+
+resource "routeros_ip_firewall_nat" "public_dstnat" {
+  for_each = var.public_ingress_enabled ? var.public_ports : {}
+
+  chain             = "dstnat"
+  action            = "dst-nat"
+  protocol          = "tcp"
+  dst_port          = each.key
+  in_interface_list = routeros_interface_list.wan_list.name
+  to_addresses      = var.edge_address
+  to_ports          = tostring(each.value)
+  comment           = "Public ingress: WAN ${each.key} -> edge ${each.value}"
+}
+
+resource "routeros_ip_firewall_filter" "forward_public_ingress" {
+  count = var.public_ingress_enabled ? 1 : 0
+
+  chain                = "forward"
+  action               = "accept"
+  connection_nat_state = "dstnat"
+  in_interface_list    = routeros_interface_list.wan_list.name
+  out_interface        = "DMZ_VLAN"
+  dst_address          = var.edge_address
+  comment              = "Public ingress: WAN -> edge (dst-nat only)"
+  place_before         = routeros_ip_firewall_filter.forward_drop.id
+}

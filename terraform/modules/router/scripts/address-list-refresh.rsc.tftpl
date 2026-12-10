@@ -1,0 +1,64 @@
+:local url "${url}"
+:local base "${list}"
+:local file "${list}.txt"
+:local minPrefix ${min_prefix}
+:local minEntries ${min_entries}
+:local ttl "${ttl}"
+:local listA ($base . "-a")
+:local listB ($base . "-b")
+:local target $listA
+:local stale $listB
+:if ([:len [/ip firewall address-list find list=$listA]] > 0) do={
+  :set target $listB
+  :set stale $listA
+}
+/ip firewall address-list remove [find list=$target]
+:do {
+  /tool fetch url=$url dst-path=$file%{ if startswith(url, "https://") } check-certificate=yes-without-crl%{ endif }
+} on-error={
+  :log warning "$base: fetch failed, keeping $stale"
+  :error "fetch failed"
+}
+:local size [/file get [find name=$file] size]
+:local chunk 32768
+:local offset 0
+:local rest ""
+:local added 0
+:local rejected 0
+:while ($offset < $size) do={
+  :local data ($rest . ([/file read file=$file offset=$offset chunk-size=$chunk as-value]->"data"))
+  :set offset ($offset + $chunk)
+  :if ($offset >= $size) do={ :set data ($data . "\n") }
+  :local pos 0
+  :local nl [:find $data "\n" -1]
+  :while ([:typeof $nl] = "num") do={
+    :local line [:pick $data $pos $nl]
+    :if ([:len $line] > 0 && [:pick $line ([:len $line] - 1)] = "\r") do={ :set line [:pick $line 0 ([:len $line] - 1)] }
+    :if ([:len $line] > 0) do={
+      :local addr $line
+      :local plen 32
+      :local slash [:find $line "/" -1]
+      :if ([:typeof $slash] = "num") do={
+        :set addr [:pick $line 0 $slash]
+        :set plen [:tonum [:pick $line ($slash + 1) [:len $line]]]
+      }
+      :if ([:typeof [:toip $addr]] = "ip" && [:tostr [:toip $addr]] = $addr && [:typeof $plen] = "num" && $plen >= $minPrefix && $plen <= 32) do={
+        :do { /ip firewall address-list add list=$target address=$line timeout=$ttl } on-error={}
+        :set added ($added + 1)
+      } else={
+        :set rejected ($rejected + 1)
+      }
+    }
+    :set pos ($nl + 1)
+    :set nl [:find $data "\n" $nl]
+  }
+  :set rest [:pick $data $pos [:len $data]]
+}
+/file remove [find name=$file]
+:if ($added < $minEntries) do={
+  /ip firewall address-list remove [find list=$target]
+  :log warning "$base: only $added entries ($rejected rejected), keeping $stale"
+  :error "too few entries"
+}
+/ip firewall address-list remove [find list=$stale]
+:log info "$base: loaded $added entries into $target ($rejected rejected)"
