@@ -150,7 +150,7 @@ To test the path end to end, post an alert straight to Alertmanager:
 
 ```bash
 kubectl -n victoria-metrics exec vmalertmanager-vm-0 -c alertmanager -- \
-  amtool alert add DiscordPathTest severity=info --annotation=summary="Test alert" \
+  amtool alert add DiscordPathTest severity=info --annotation='summary="Test alert"' \
   --end="$(date -u -d '+5 min' +%Y-%m-%dT%H:%M:%SZ)" --alertmanager.url=http://localhost:9093
 ```
 
