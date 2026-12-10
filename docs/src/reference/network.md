@@ -90,6 +90,10 @@ Switches and access points run their own resolver pointed at the router
 an open one on Management. That is what lets a switch resolve names for its own
 outbound work, such as `check-for-updates`.
 
+The router is also the network's NTP server. It syncs from `time.cloudflare.com` and
+`pool.ntp.org` and serves time only once it is synced itself (`use-local-clock` off), so no
+client ever adopts the router's free-running clock. The DMZ edge host is its first client.
+
 ## WiFi
 
 Two cAP ax APs run under **CAPsMAN**: AP1 is the manager and AP2 a CAP, so the

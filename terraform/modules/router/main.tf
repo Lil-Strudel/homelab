@@ -264,6 +264,20 @@ resource "routeros_ip_firewall_filter" "input_dns_tcp" {
   place_before      = routeros_ip_firewall_filter.input_ntp.id
 }
 
+resource "routeros_system_ntp_client" "ntp" {
+  enabled = true
+  mode    = "unicast"
+  servers = ["time.cloudflare.com", "pool.ntp.org"]
+}
+
+resource "routeros_system_ntp_server" "ntp" {
+  enabled         = true
+  broadcast       = false
+  multicast       = false
+  manycast        = false
+  use_local_clock = false
+}
+
 resource "routeros_ip_firewall_filter" "input_ntp" {
   chain             = "input"
   action            = "accept"
