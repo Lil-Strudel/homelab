@@ -177,7 +177,7 @@ locals {
 
   # WAN-side entry point for exposed services: the DMZ edge host, reached via dst-nat.
   # Empty until that host exists, which keeps the public wildcard record dormant.
-  public_ingress_ip = ""
+  public_ingress_ip = "10.69.50.10"
 }
 
 provider "routeros" {

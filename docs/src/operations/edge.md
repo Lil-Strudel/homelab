@@ -29,7 +29,7 @@ the journal. Images are pinned in `modules/edge/images.tf`.
 
 | Unit | Listens | Role |
 | --- | --- | --- |
-| `haproxy` | `8443` (public), `8405` (metrics) | The public entry point. Today it drops every connection silently after logging its SNI; the router will forward WAN `443` here |
+| `haproxy` | `8443` (public), `8405` (metrics) | The public entry point. The router forwards WAN `443` here. Today it drops every connection silently after logging its SNI |
 | `crowdsec` | `8080` (local API, closed by the firewall), `6060` (metrics) | Engine and local API; reads HAProxy's log over syslog on `127.0.0.1:4242` and pulls the community blocklist |
 | `crowdsec-mirror` | `41412` (router only) | Serves CrowdSec's decisions as plain text for the router's hourly refresh |
 | `node-exporter` | `9100` | Host metrics |
@@ -160,6 +160,14 @@ modprobe mei_me
 
 Set *Intel AMT Capability → Restrict MEBx Access* in the BIOS so the Ctrl+P menu stays
 behind the BIOS admin password.
+
+## Refreshing the router's lists by hand
+
+The router's schedulers run `refresh-geo-us` weekly and `refresh-crowdsec` hourly. To run one
+now, use the router's terminal (`/system script run refresh-crowdsec`), or send that same
+line to the REST API's `/execute`. Don't use the REST `/system/script/run` endpoint: under
+it, `/file read` comes back empty, so the script finds 0 entries and keeps the previous list.
+The result is logged as `crowdsec: loaded N entries into …`.
 
 ## Recovery
 

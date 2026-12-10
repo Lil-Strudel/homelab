@@ -9,8 +9,8 @@ truth — the `services` map in `terraform/main.tf`:
 - **Public** — Route53 answers for the internet, under a separate zone,
   `local.public_zone` (`lilstrudel.com`). It holds a single wildcard, `*.lilstrudel.com`,
   a `CNAME` to `vpn.lilstrudel.io` so it follows the [dynamic-DNS](#dynamic-dns) address
-  without the job managing a wildcard name. The record is dormant until a WAN entry point
-  (`local.public_ingress_ip`, the DMZ edge host) exists; there is none today. Why the
+  without the job managing a wildcard name. The record exists only while a WAN entry point
+  (`local.public_ingress_ip`, the DMZ edge host) is set. Why the
   public side is its own domain: [Decisions → Public Exposure](../decisions/public-exposure.md#a-separate-public-domain).
   The zone also states what the domain never does: a `CAA` that lets only Let's Encrypt
   issue, and only by DNS-01, and a null `MX`, `v=spf1 -all` and a DMARC `reject` policy, so

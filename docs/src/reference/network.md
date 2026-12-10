@@ -251,8 +251,8 @@ accepted, then anything arriving on `DMZ_VLAN` not sourced from `10.69.50.0/24` 
 `rp_filter` is loose, so the default route would otherwise make any source look valid —
 and the edge host's NIC carries an Intel AMT stack on a foreign address.
 
-The **public ports** (only `443` today, forwarded to the edge host's `8443` once public
-ingress is switched on) get their own filter at the end of the chain: drop sources in
+The **public ports** (only `443` today, forwarded to the edge host's `8443` while
+`public_ingress_ip` is set) get their own filter at the end of the chain: drop sources in
 either CrowdSec list, accept sources in either US list, drop the rest. It matches the WAN
 interface and those ports only — the WireGuard ports stay open from anywhere. In the forward
 chain, a source already holding 32 connections through them has new ones dropped
