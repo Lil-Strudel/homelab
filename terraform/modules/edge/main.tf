@@ -44,7 +44,7 @@ locals {
     haproxy = {
       description = "HAProxy (public entry point)"
       pre         = []
-      run_args    = "--read-only -v /etc/edge/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"
+      run_args    = "--read-only --cap-drop ALL --security-opt no-new-privileges -v /etc/edge/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"
       image       = local.images.haproxy
       command     = ""
     }
@@ -58,7 +58,7 @@ locals {
     crowdsec-mirror = {
       description = "CrowdSec blocklist mirror (pulled by the router)"
       pre         = []
-      run_args    = "--read-only -v /etc/edge/crowdsec/blocklist-mirror.yaml:/etc/crowdsec/bouncers/crowdsec-blocklist-mirror.yaml:ro"
+      run_args    = "--read-only --cap-drop ALL --security-opt no-new-privileges -v /etc/edge/crowdsec/blocklist-mirror.yaml:/etc/crowdsec/bouncers/crowdsec-blocklist-mirror.yaml:ro"
       image       = local.images.blocklist_mirror
       command     = ""
     }

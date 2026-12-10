@@ -163,3 +163,9 @@ variable "public_ingress_enabled" {
   description = "Whether the public ports are actually forwarded. False keeps the filters in place with nothing behind them."
   type        = bool
 }
+
+variable "public_conn_limit" {
+  description = "Concurrent connections one source address may hold through the public ports; new ones beyond it are dropped."
+  type        = number
+  default     = 32
+}

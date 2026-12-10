@@ -254,7 +254,9 @@ and the edge host's NIC carries an Intel AMT stack on a foreign address.
 The **public ports** (only `443` today, forwarded to the edge host's `8443` once public
 ingress is switched on) get their own filter at the end of the chain: drop sources in
 either CrowdSec list, accept sources in either US list, drop the rest. It matches the WAN
-interface and those ports only — the WireGuard ports stay open from anywhere. Both lists are
+interface and those ports only — the WireGuard ports stay open from anywhere. In the forward
+chain, a source already holding 32 connections through them has new ones dropped
+(`public_conn_limit`), so one address cannot exhaust the edge. Both lists are
 refreshed by router scripts on a schedule; see
 [Decisions → Public Exposure](../decisions/public-exposure.md#crowdsec-and-the-router-in-tandem).
 

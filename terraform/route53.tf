@@ -213,3 +213,30 @@ output "ddns_secret_access_key" {
   value       = aws_iam_access_key.ddns.secret
   sensitive   = true
 }
+
+locals {
+  public_zone_policy = {
+    caa = {
+      name = local.public_zone
+      type = "CAA"
+      records = [
+        "0 issue \"letsencrypt.org; validationmethods=dns-01\"",
+        "0 issuewild \"letsencrypt.org; validationmethods=dns-01\"",
+      ]
+    }
+    null-mx = { name = local.public_zone, type = "MX", records = ["0 ."] }
+    spf     = { name = local.public_zone, type = "TXT", records = ["v=spf1 -all"] }
+    dmarc   = { name = "_dmarc.${local.public_zone}", type = "TXT", records = ["v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s"] }
+  }
+}
+
+resource "aws_route53_record" "public_zone_policy" {
+  for_each = local.public_zone_policy
+
+  provider = aws.dns
+  zone_id  = data.aws_route53_zone.public.zone_id
+  name     = each.value.name
+  type     = each.value.type
+  ttl      = 3600
+  records  = each.value.records
+}

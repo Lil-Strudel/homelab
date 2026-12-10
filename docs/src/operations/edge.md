@@ -36,6 +36,11 @@ the journal. Images are pinned in `modules/edge/images.tf`.
 | `alloy` | — | Ships the journal to `alloy-dmz.lilstrudel.io`, the cluster's push-only log relay |
 | `lego.timer` | — | Daily renewal of the `*.lilstrudel.com` certificate into `/var/lib/lego` |
 
+HAProxy and the mirror, the two services that take connections from outside the host, run
+with a read-only root, every capability dropped and `no-new-privileges`. HAProxy's
+`maxconn` is set to 2000; left unset, it derives one from the file-descriptor limit, over
+500,000.
+
 The cluster scrapes the three metrics ports (`VMScrapeConfig` `edge`), and the edge's logs
 land in Loki as `{job="edge"}`, labelled by `unit` and `container`.
 

@@ -794,3 +794,17 @@ resource "routeros_ip_firewall_filter" "forward_public_ingress" {
   comment              = "Public ingress: WAN -> edge (dst-nat only)"
   place_before         = routeros_ip_firewall_filter.forward_drop.id
 }
+
+resource "routeros_ip_firewall_filter" "forward_public_conn_limit" {
+  count = var.public_ingress_enabled ? 1 : 0
+
+  chain                = "forward"
+  action               = "drop"
+  protocol             = "tcp"
+  connection_state     = "new"
+  connection_nat_state = "dstnat"
+  connection_limit     = "${var.public_conn_limit},32"
+  in_interface_list    = routeros_interface_list.wan_list.name
+  comment              = "Public ingress: drop sources over ${var.public_conn_limit} concurrent connections"
+  place_before         = routeros_ip_firewall_filter.forward_public_ingress[0].id
+}

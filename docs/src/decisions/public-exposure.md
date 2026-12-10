@@ -328,7 +328,7 @@ All generated from `expose` in `local.services`:
 
 | Direction | Allowed |
 | --- | --- |
-| WAN → edge | dst-nat `443` and the Minecraft port only; forward accepts only `connection-nat-state=dstnat`; per-source connection-rate limits |
+| WAN → edge | dst-nat `443` and the Minecraft port only; forward accepts only `connection-nat-state=dstnat`; a source holding more than 32 connections has its new ones dropped |
 | Edge → cluster | one pinhole per exposed service: its `10.69.65.x` and port, nothing else |
 | Edge → router | DNS, NTP, ICMP. No router administration |
 | Edge → cluster log relay | the relay's address and port only (below) |

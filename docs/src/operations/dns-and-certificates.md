@@ -12,6 +12,9 @@ truth — the `services` map in `terraform/main.tf`:
   without the job managing a wildcard name. The record is dormant until a WAN entry point
   (`local.public_ingress_ip`, the DMZ edge host) exists; there is none today. Why the
   public side is its own domain: [Decisions → Public Exposure](../decisions/public-exposure.md#a-separate-public-domain).
+  The zone also states what the domain never does: a `CAA` that lets only Let's Encrypt
+  issue, and only by DNS-01, and a null `MX`, `v=spf1 -all` and a DMARC `reject` policy, so
+  no other CA can issue for it and no mail claiming to be from it is delivered.
 
 The internal side only works if clients actually ask the router, so DHCP hands out the
 VLAN's gateway as the **sole** DNS server. A public resolver offered as a fallback gets used
@@ -41,6 +44,7 @@ applied by Terraform.
 | --- | --- | --- |
 | Internal `A` records | Terraform (`routeros_ip_dns_record`, router module) | MikroTik resolver → pinned LB IP |
 | Public wildcard `CNAME` | Terraform (`aws_route53_record.public_wildcard`, `route53.tf`) | `*.lilstrudel.com` → `vpn.lilstrudel.io`, once the edge host exists |
+| Public zone policy (`CAA`, null `MX`, SPF, DMARC) | Terraform (`aws_route53_record.public_zone_policy`, `route53.tf`) | Only Let's Encrypt by DNS-01 may issue; the domain sends and receives no mail |
 | WAN-address `A` records | the `ddns` CronJob (Flux, controllers) | Route53 → the address the ISP currently hands the router |
 | `cert-manager` | Flux (`cert-manager` OCI chart, controllers) | Controller, webhook, cainjector + CRDs |
 | `letsencrypt-staging` / `letsencrypt-prod` | Flux (`ClusterIssuer`, configs) | ACME issuers with the Route53 DNS-01 solver |
