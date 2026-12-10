@@ -29,4 +29,11 @@ data:
     set_ini BitTorrent 'Session\InterfaceName' wg0
     set_ini BitTorrent 'Session\DefaultSavePath' /data/torrents
     set_ini BitTorrent 'Session\DisableAutoTMMByDefault' false
-    set_ini Preferences 'WebUI\AuthSubnetWhitelistEnabled' false
+    set_ini BitTorrent 'Session\MaxActiveUploads' -1
+    set_ini BitTorrent 'Session\MaxActiveTorrents' -1
+    set_ini BitTorrent 'Session\GlobalMaxRatio' -1
+    set_ini BitTorrent 'Session\GlobalMaxSeedingMinutes' -1
+    set_ini BitTorrent 'Session\GlobalMaxInactiveSeedingMinutes' -1
+    set_ini BitTorrent 'Session\AnonymousModeEnabled' false
+    set_ini BitTorrent 'ExcludedFileNamesEnabled' false
+    set_ini WebUI AuthSubnetWhitelistEnabled false
