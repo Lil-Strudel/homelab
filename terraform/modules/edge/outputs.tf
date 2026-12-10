@@ -12,3 +12,11 @@ output "host_key" {
 output "ip" {
   value = local.ip
 }
+
+output "metrics_ports" {
+  value = local.metrics_ports
+}
+
+output "public_port" {
+  value = local.public_port
+}

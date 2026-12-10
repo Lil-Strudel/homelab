@@ -429,6 +429,31 @@ resource "routeros_ip_firewall_filter" "forward_trusted_snmp" {
   place_before     = routeros_ip_firewall_filter.forward_drop.id
 }
 
+resource "routeros_ip_firewall_filter" "forward_dmz_pinhole" {
+  for_each = var.dmz_pinholes
+
+  chain        = "forward"
+  action       = "accept"
+  in_interface = "DMZ_VLAN"
+  dst_address  = each.value.address
+  protocol     = each.value.protocol
+  dst_port     = tostring(each.value.port)
+  comment      = "DMZ -> ${each.key}"
+  place_before = routeros_ip_firewall_filter.forward_drop.id
+}
+
+resource "routeros_ip_firewall_filter" "forward_trusted_edge_metrics" {
+  chain         = "forward"
+  action        = "accept"
+  in_interface  = "Trusted_VLAN"
+  out_interface = "DMZ_VLAN"
+  dst_address   = var.edge_address
+  protocol      = "tcp"
+  dst_port      = join(",", var.edge_metrics_ports)
+  comment       = "Cluster -> edge host metrics"
+  place_before  = routeros_ip_firewall_filter.forward_drop.id
+}
+
 resource "routeros_ip_firewall_filter" "forward_drop" {
   chain    = "forward"
   action   = "drop"

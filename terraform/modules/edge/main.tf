@@ -6,11 +6,80 @@ terraform {
     tls = {
       source = "hashicorp/tls"
     }
+    random = {
+      source = "hashicorp/random"
+    }
   }
 }
 
 locals {
   ip = split("/", var.address)[0]
+
+  public_port    = 8443
+  metrics_ports  = [9100, 8405, 6060]
+  blocklist_port = 41412
+
+  files = [
+    { path = "/etc/edge/haproxy/haproxy.cfg", mode = "0644", contents = file("${path.module}/files/haproxy.cfg") },
+    { path = "/etc/edge/crowdsec/acquis.d/haproxy.yaml", mode = "0644", contents = file("${path.module}/files/crowdsec-acquis-haproxy.yaml") },
+    { path = "/etc/edge/crowdsec/crowdsec.env", mode = "0600", contents = "BOUNCER_KEY_mirror=${random_password.mirror_key.result}\nCOLLECTIONS=crowdsecurity/haproxy\nCUSTOM_HOSTNAME=${var.hostname}\n" },
+    { path = "/etc/edge/crowdsec/blocklist-mirror.yaml", mode = "0600", contents = templatefile("${path.module}/files/blocklist-mirror.yaml.tftpl", {
+      lapi_key    = random_password.mirror_key.result
+      trusted_ips = [var.gateway]
+    }) },
+    { path = "/etc/edge/lego.env", mode = "0600", contents = join("", [for k, v in {
+      AWS_ACCESS_KEY_ID     = var.acme.access_key_id
+      AWS_SECRET_ACCESS_KEY = var.acme.secret_access_key
+      AWS_HOSTED_ZONE_ID    = var.acme.hosted_zone_id
+      AWS_REGION            = "us-east-1"
+    } : "${k}=${v}\n"]) },
+    { path = "/etc/edge/alloy/config.alloy", mode = "0644", contents = templatefile("${path.module}/files/config.alloy.tftpl", {
+      relay_url = var.log_relay_url
+    }) },
+  ]
+
+  containers = {
+    haproxy = {
+      description = "HAProxy (public entry point)"
+      pre         = []
+      run_args    = "--read-only -v /etc/edge/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"
+      image       = local.images.haproxy
+      command     = ""
+    }
+    crowdsec = {
+      description = "CrowdSec engine and local API"
+      pre         = ["mkdir -p /var/lib/crowdsec/data /var/lib/crowdsec/config"]
+      run_args    = "--env-file /etc/edge/crowdsec/crowdsec.env -v /var/lib/crowdsec/data:/var/lib/crowdsec/data -v /var/lib/crowdsec/config:/etc/crowdsec -v /etc/edge/crowdsec/acquis.d/haproxy.yaml:/etc/crowdsec/acquis.d/haproxy.yaml:ro"
+      image       = local.images.crowdsec
+      command     = ""
+    }
+    crowdsec-mirror = {
+      description = "CrowdSec blocklist mirror (pulled by the router)"
+      pre         = []
+      run_args    = "--read-only -v /etc/edge/crowdsec/blocklist-mirror.yaml:/etc/crowdsec/bouncers/crowdsec-blocklist-mirror.yaml:ro"
+      image       = local.images.blocklist_mirror
+      command     = ""
+    }
+    node-exporter = {
+      description = "Prometheus node exporter"
+      pre         = []
+      run_args    = "--read-only --pid host -v /:/host:ro,rslave"
+      image       = local.images.node_exporter
+      command     = "--path.rootfs=/host --web.listen-address=:9100"
+    }
+    alloy = {
+      description = "Grafana Alloy (journal to the cluster's DMZ log relay)"
+      pre         = ["mkdir -p /var/lib/alloy"]
+      run_args    = "-v /var/log/journal:/var/log/journal:ro -v /etc/machine-id:/etc/machine-id:ro -v /var/lib/alloy:/var/lib/alloy -v /etc/edge/alloy/config.alloy:/etc/alloy/config.alloy:ro"
+      image       = local.images.alloy
+      command     = "run --server.http.listen-addr=127.0.0.1:12345 --storage.path=/var/lib/alloy /etc/alloy/config.alloy"
+    }
+  }
+}
+
+resource "random_password" "mirror_key" {
+  length  = 48
+  special = false
 }
 
 data "tls_public_key" "admin" {
@@ -37,8 +106,17 @@ data "butane_config" "edge" {
     })
     sshd_config = file("${path.module}/files/sshd_config")
     firewall = templatefile("${path.module}/files/edge.nft.tftpl", {
-      admin_sources = var.admin_sources
+      admin_sources   = var.admin_sources
+      public_port     = local.public_port
+      metrics_sources = var.metrics_sources
+      metrics_ports   = local.metrics_ports
+      router_ip       = var.gateway
+      blocklist_port  = local.blocklist_port
     })
+    files        = local.files
+    containers   = local.containers
+    lego_image   = local.images.lego
+    acme_domains = var.acme.domains
   })
 }
 

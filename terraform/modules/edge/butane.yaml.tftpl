@@ -43,6 +43,12 @@ storage:
       mode: 0600
       contents:
         inline: ${jsonencode(firewall)}
+%{ for f in files ~}
+    - path: ${f.path}
+      mode: ${f.mode}
+      contents:
+        inline: ${jsonencode(f.contents)}
+%{ endfor ~}
   links:
     - path: /etc/localtime
       overwrite: true
@@ -66,3 +72,49 @@ systemd:
 
         [Install]
         WantedBy=sysinit.target
+%{ for name, c in containers ~}
+    - name: ${name}.service
+      enabled: true
+      contents: |
+        [Unit]
+        Description=${c.description}
+        Requires=docker.service
+        After=docker.service network-online.target
+        Wants=network-online.target
+
+        [Service]
+        Restart=always
+        RestartSec=10
+        ExecStartPre=-docker rm -f ${name}
+%{ for cmd in c.pre ~}
+        ExecStartPre=${cmd}
+%{ endfor ~}
+        ExecStart=docker run --rm --name ${name} --network host --log-driver journald ${c.run_args} ${c.image} ${c.command}
+        ExecStop=docker stop ${name}
+
+        [Install]
+        WantedBy=multi-user.target
+%{ endfor ~}
+    - name: lego.service
+      contents: |
+        [Unit]
+        Description=Wildcard certificate (lego)
+        Requires=docker.service
+        After=docker.service network-online.target
+        Wants=network-online.target
+
+        [Service]
+        Type=oneshot
+        ExecStartPre=mkdir -p /var/lib/lego
+        ExecStart=docker run --rm --name lego --network host --log-driver journald --env-file /etc/edge/lego.env -v /var/lib/lego:/var/lib/lego ${lego_image} run%{ for d in acme_domains } --domains '${d}'%{ endfor } --dns route53 --accept-tos --path /var/lib/lego --pem --renew-days 30
+    - name: lego.timer
+      enabled: true
+      contents: |
+        [Timer]
+        OnBootSec=2min
+        OnCalendar=daily
+        RandomizedDelaySec=1h
+        Persistent=true
+
+        [Install]
+        WantedBy=timers.target

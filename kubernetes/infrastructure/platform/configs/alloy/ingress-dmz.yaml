@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: alloy-dmz
+  namespace: alloy
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    lbipam.cilium.io/ips: "10.69.65.46"
+spec:
+  ingressClassName: cilium
+  tls:
+    - hosts:
+        - alloy-dmz.lilstrudel.io
+      secretName: alloy-dmz-tls
+  rules:
+    - host: alloy-dmz.lilstrudel.io
+      http:
+        paths:
+          - path: /loki/api/v1/push
+            pathType: Exact
+            backend:
+              service:
+                name: alloy-dmz
+                port:
+                  number: 3500

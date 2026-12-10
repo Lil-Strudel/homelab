@@ -1,0 +1,30 @@
+config_version: v1.0
+crowdsec_config:
+  lapi_key: ${lapi_key}
+  lapi_url: http://127.0.0.1:8080/
+  update_frequency: 10s
+  include_scenarios_containing: []
+  exclude_scenarios_containing: []
+  only_include_decisions_from: []
+  insecure_skip_verify: false
+  supported_decisions_types:
+    - ban
+
+blocklists:
+  - format: plain_text
+    endpoint: /security/blocklist
+    authentication:
+      type: ip_based
+      trusted_ips:
+%{ for ip in trusted_ips ~}
+        - ${ip}
+%{ endfor ~}
+
+listen_uri: 0.0.0.0:41412
+
+metrics:
+  enabled: false
+
+log_media: stdout
+log_level: info
+enable_access_logs: true

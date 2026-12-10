@@ -151,6 +151,7 @@ locals {
     "syslog.lilstrudel.io"         = { ip = "10.69.65.43", zone = local.domain, expose = null }
     "alloy.lilstrudel.io"          = { ip = "10.69.65.44", zone = local.domain, expose = null }
     "hubble.lilstrudel.io"         = { ip = "10.69.65.45", zone = local.domain, expose = null }
+    "alloy-dmz.lilstrudel.io"      = { ip = "10.69.65.46", zone = local.domain, expose = null }
     "jellyfin.lilstrudel.io"       = { ip = "10.69.65.50", zone = local.domain, expose = null }
     "seerr.lilstrudel.io"          = { ip = "10.69.65.51", zone = local.domain, expose = null }
     "shoko.lilstrudel.io"          = { ip = "10.69.65.52", zone = local.domain, expose = null }
@@ -294,6 +295,12 @@ module "router" {
   }
 
   snmp_targets = ["10.69.100.40", "10.69.100.41"]
+
+  edge_address       = module.edge.ip
+  edge_metrics_ports = module.edge.metrics_ports
+  dmz_pinholes = {
+    "alloy-dmz" = { address = local.services["alloy-dmz.lilstrudel.io"].ip, protocol = "tcp", port = 443 }
+  }
 
   wg_home_private_key       = data.sops_file.secrets.data["wireguard_home_private_key"]
   wg_management_private_key = data.sops_file.secrets.data["wireguard_management_private_key"]
@@ -498,6 +505,15 @@ module "edge" {
   ssh_private_key = data.sops_file.secrets.data["edge_ssh_private_key"]
   admin_sources   = split(",", local.admin_sources)
   provisioned     = true
+
+  metrics_sources = ["${local.base_ip}.${local.vlans["Trusted"]}.0/24"]
+  log_relay_url   = "https://alloy-dmz.${local.domain}/loki/api/v1/push"
+  acme = {
+    domains           = ["*.${local.public_zone}"]
+    hosted_zone_id    = data.aws_route53_zone.public.zone_id
+    access_key_id     = aws_iam_access_key.edge_acme.id
+    secret_access_key = aws_iam_access_key.edge_acme.secret
+  }
 }
 
 output "edge_ignition" {

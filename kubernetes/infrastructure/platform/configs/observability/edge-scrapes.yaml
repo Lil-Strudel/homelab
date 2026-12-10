@@ -1,0 +1,20 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMScrapeConfig
+metadata:
+  name: edge
+  namespace: victoria-metrics
+spec:
+  interval: 30s
+  staticConfigs:
+    - targets: ["10.69.50.10:9100"]
+      labels:
+        job: edge-node
+    - targets: ["10.69.50.10:8405"]
+      labels:
+        job: edge-haproxy
+    - targets: ["10.69.50.10:6060"]
+      labels:
+        job: edge-crowdsec
+  relabelConfigs:
+    - targetLabel: instance
+      replacement: edge

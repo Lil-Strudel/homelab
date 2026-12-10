@@ -49,5 +49,26 @@ variable "provisioned" {
 variable "keep_paths" {
   description = "Regexes of paths that survive a reprovision (flatcar-reset --keep-paths)"
   type        = list(string)
-  default     = ["/var/log"]
+  default     = ["/var/log", "/var/lib/crowdsec", "/var/lib/lego", "/var/lib/alloy"]
+}
+
+variable "metrics_sources" {
+  description = "CIDRs allowed to scrape the host's metrics ports"
+  type        = list(string)
+}
+
+variable "log_relay_url" {
+  description = "Loki push endpoint of the cluster's DMZ log relay"
+  type        = string
+}
+
+variable "acme" {
+  description = "Wildcard certificate: the domains to cover and the Route53 credentials scoped to their _acme-challenge record"
+  type = object({
+    domains           = list(string)
+    hosted_zone_id    = string
+    access_key_id     = string
+    secret_access_key = string
+  })
+  sensitive = true
 }

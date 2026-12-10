@@ -123,3 +123,22 @@ variable "wg_management_peers" {
   }))
   default = {}
 }
+
+variable "edge_address" {
+  description = "The DMZ edge host"
+  type        = string
+}
+
+variable "edge_metrics_ports" {
+  description = "Ports on the edge host the cluster's vmagent scrapes"
+  type        = list(number)
+}
+
+variable "dmz_pinholes" {
+  description = "The only destinations the DMZ may reach on the LAN, keyed by name"
+  type = map(object({
+    address  = string
+    protocol = string
+    port     = number
+  }))
+}
