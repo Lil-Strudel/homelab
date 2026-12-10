@@ -4,7 +4,7 @@ description: A connection to the public port whose TLS hostname is not on the al
 filter: >-
   evt.Meta.log_type == 'haproxy_sni' && evt.Meta.frontend == 'public' && evt.Meta.sni not in ${jsonencode(sni_allowlist)}
 groupby: evt.Meta.source_ip
-blackhole: 1m
+blackhole: 1h
 labels:
   service: haproxy
   behavior: "tcp:scan"

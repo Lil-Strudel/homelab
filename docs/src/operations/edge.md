@@ -58,7 +58,9 @@ allowlist is empty until a service is exposed, so today every connection is a ba
 `profiles.yaml` sets the length: 1 hour for an address's first ban, then four times as long
 for each earlier ban still in CrowdSec's database (4 h, 16 h, 64 h), capped at 7 days.
 The first ban is short because a mobile carrier's CGNAT address can be shared by a scanner
-and a real user. Private addresses are never banned (`crowdsecurity/whitelists`), so
+and a real user. The scenario's blackhole is 1 hour, the router's pull interval. Until the router
+loads a ban, the address can still reach HAProxy, and with a shorter blackhole every
+reconnect in that hour would raise a new alert and multiply the ban by four. Private addresses are never banned (`crowdsecurity/whitelists`), so
 testing from the LAN is safe. A test from a phone on cellular gets that phone's
 address banned at the router for the next hour. Lift it with
 `docker exec crowdsec cscli decisions delete --ip <address>`, then wait for the next hourly
