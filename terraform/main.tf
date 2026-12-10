@@ -108,18 +108,20 @@ locals {
   zones = toset([
     local.domain,
     "16e.link",
-    "lilstrudel.com",
     "strudelconsulting.com",
     "aaronsanto.com",
   ])
+
+  # Kept out of local.zones on purpose: the cluster must never be able to write public DNS.
+  public_zone = "lilstrudel.com"
 
   # Single source of truth for cluster services, keyed by FQDN, and the allocation record
   # for the services range: this is the one place to look up a taken IP or claim a free
   # one. `ip` is the pinned Cilium LoadBalancer IP, `zone` must be one of local.zones.
   #
   # `expose` is the whole internet-facing decision for a service — it drives the dst-nat
-  # rule, the DMZ -> service forward rule, and the public Route53 record together, so a
-  # service that is not declared here cannot be reachable from the WAN. `null` means
+  # rule and the DMZ -> service forward rule together, so a service that is not declared
+  # here cannot be reachable from the WAN. `null` means
   # internal-only. The shape, once the edge host exists:
   #
   #   expose = {
@@ -165,7 +167,7 @@ locals {
   }
 
   # WAN-side entry point for exposed services: the DMZ edge host, reached via dst-nat.
-  # Empty until that host exists, which keeps the public Route53 records dormant.
+  # Empty until that host exists, which keeps the public wildcard record dormant.
   public_ingress_ip = ""
 }
 

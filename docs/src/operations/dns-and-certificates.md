@@ -6,10 +6,12 @@ truth — the `services` map in `terraform/main.tf`:
 - **Internal** — the MikroTik resolver answers for LAN clients, pointing each service at
   its **pinned** cluster `LoadBalancer` IP in `10.69.65.0/24`. Managed as
   `routeros_ip_dns_record`s by the router module. Every service in the map gets one.
-- **Public** — Route53 answers for the internet. A service gets a public record only if
-  it carries an `expose` block *and* a WAN entry point (`local.public_ingress_ip`) exists.
-  No service declares `expose` and there is no entry point, so the public side mints
-  nothing today.
+- **Public** — Route53 answers for the internet, under a separate zone,
+  `local.public_zone` (`lilstrudel.com`). It holds a single wildcard, `*.lilstrudel.com`,
+  a `CNAME` to `vpn.lilstrudel.io` so it follows the [dynamic-DNS](#dynamic-dns) address
+  without the job managing a wildcard name. The record is dormant until a WAN entry point
+  (`local.public_ingress_ip`, the DMZ edge host) exists; there is none today. Why the
+  public side is its own domain: [Decisions → Public Exposure](../decisions/public-exposure.md#a-separate-public-domain).
 
 The internal side only works if clients actually ask the router, so DHCP hands out the
 VLAN's gateway as the **sole** DNS server. A public resolver offered as a fallback gets used
@@ -38,7 +40,7 @@ applied by Terraform.
 | Object | Managed by | Role |
 | --- | --- | --- |
 | Internal `A` records | Terraform (`routeros_ip_dns_record`, router module) | MikroTik resolver → pinned LB IP |
-| Public `A` records | Terraform (`aws_route53_record.public`, `route53.tf`) | Route53 → the WAN entry point, for services declaring `expose` |
+| Public wildcard `CNAME` | Terraform (`aws_route53_record.public_wildcard`, `route53.tf`) | `*.lilstrudel.com` → `vpn.lilstrudel.io`, once the edge host exists |
 | WAN-address `A` records | the `ddns` CronJob (Flux, controllers) | Route53 → the address the ISP currently hands the router |
 | `cert-manager` | Flux (`cert-manager` OCI chart, controllers) | Controller, webhook, cainjector + CRDs |
 | `letsencrypt-staging` / `letsencrypt-prod` | Flux (`ClusterIssuer`, configs) | ACME issuers with the Route53 DNS-01 solver |
@@ -56,9 +58,12 @@ by cert-manager, so DNS-01 can issue for any name in it. A zone left out is neit
 | --- | --- |
 | `lilstrudel.io` | the primary domain — cluster services, `vpn` |
 | `16e.link` | Shlink short links (apex) and its admin UI |
-| `lilstrudel.com` | enrolled, unused |
 | `strudelconsulting.com` | enrolled, unused |
 | `aaronsanto.com` | enrolled, unused |
+
+`lilstrudel.com` is deliberately **not** in the list. It is the public zone, read by its
+own data source, and the cluster must never be able to write it — only the edge host's
+ACME user can, and only its `_acme-challenge` record.
 
 Enrolling a zone is read-only plus an IAM grant — it never adopts or modifies records
 already in that zone. Only names that appear in `local.services` (plus `vpn`) are
@@ -137,6 +142,11 @@ DNS IAM user) under a second provider alias (`aws.dns`, profile `lil-strudel`) i
   `local.ddns_records` and nothing else, so a compromised cluster credential cannot
   rewrite the rest of a zone. Its key is the outputs `ddns_access_key_id` /
   `ddns_secret_access_key`.
+- `aws_iam_user.edge_acme` (`homelab-edge-acme`) for the DMZ edge host's wildcard
+  certificate: `UPSERT`/`DELETE` of `TXT` at `_acme-challenge.lilstrudel.com` in the
+  public zone and nothing else, plus reading that zone's records. No `ListHostedZones` —
+  the edge is handed the zone ID. Its key is not an output: Terraform passes it straight
+  into the edge host's Ignition config.
 
 Widening the zone list rewrites the policy in place and does **not** rotate the access
 key, so the `route53-credentials` Secret below stays valid.

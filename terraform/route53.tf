@@ -63,21 +63,66 @@ output "route53_secret_access_key" {
   sensitive   = true
 }
 
-# Public records for internet-exposed services. Dormant until local.public_ingress_ip is
-# set (the DMZ edge host), at which point every service carrying an `expose` block gets an
-# A record pointing at that entry point.
-resource "aws_route53_record" "public" {
-  for_each = {
-    for fqdn, svc in local.services : fqdn => svc
-    if svc.expose != null && local.public_ingress_ip != ""
-  }
+data "aws_route53_zone" "public" {
+  provider = aws.dns
+  name     = local.public_zone
+}
+
+resource "aws_route53_record" "public_wildcard" {
+  count = local.public_ingress_ip != "" ? 1 : 0
 
   provider = aws.dns
-  zone_id  = data.aws_route53_zone.all[each.value.zone].zone_id
-  name     = each.key
-  type     = "A"
+  zone_id  = data.aws_route53_zone.public.zone_id
+  name     = "*.${local.public_zone}"
+  type     = "CNAME"
   ttl      = 300
-  records  = [local.public_ingress_ip]
+  # The ddns job matches names literally and Route53 returns a wildcard as `\052`, so the
+  # wildcard follows the WAN address through vpn's record instead of being managed itself.
+  records = [aws_route53_record.vpn.fqdn]
+}
+
+resource "aws_iam_user" "edge_acme" {
+  provider = aws.dns
+  name     = "homelab-edge-acme"
+}
+
+resource "aws_iam_user_policy" "edge_acme" {
+  provider = aws.dns
+  name     = "homelab-edge-acme-route53"
+  user     = aws_iam_user.edge_acme.name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = "route53:GetChange"
+        Resource = "arn:aws:route53:::change/*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = "route53:ChangeResourceRecordSets"
+        Resource = "arn:aws:route53:::hostedzone/${data.aws_route53_zone.public.zone_id}"
+        Condition = {
+          "ForAllValues:StringEquals" = {
+            "route53:ChangeResourceRecordSetsNormalizedRecordNames" = ["_acme-challenge.${local.public_zone}"]
+            "route53:ChangeResourceRecordSetsRecordTypes"           = ["TXT"]
+            "route53:ChangeResourceRecordSetsActions"               = ["UPSERT", "DELETE"]
+          }
+        }
+      },
+      {
+        Effect   = "Allow"
+        Action   = "route53:ListResourceRecordSets"
+        Resource = "arn:aws:route53:::hostedzone/${data.aws_route53_zone.public.zone_id}"
+      },
+    ]
+  })
+}
+
+resource "aws_iam_access_key" "edge_acme" {
+  provider = aws.dns
+  user     = aws_iam_user.edge_acme.name
 }
 
 resource "aws_route53_record" "vpn" {

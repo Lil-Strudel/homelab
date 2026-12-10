@@ -66,9 +66,11 @@ Public services live under **`lilstrudel.com`**; internal ones stay under `lilst
   compromised cluster cannot touch public DNS, and a compromised edge cannot touch
   `lilstrudel.io`.
 
-The ISP address is dynamic, so the wildcard record is kept current by the existing
-[ddns job](../operations/dns-and-certificates.md#dynamic-dns) rather than a static
-Terraform value. That replaces today's dormant per-service `aws_route53_record.public`.
+The ISP address is dynamic, so the wildcard is a `CNAME` to `vpn.lilstrudel.io`, which the
+[ddns job](../operations/dns-and-certificates.md#dynamic-dns) already keeps current. The job
+itself cannot own a wildcard: it matches record names literally, and Route53 returns
+`*` as `\052`, so it would rewrite the record on every run. The two domains are trivially
+linked by name anyway, so the `CNAME` gives nothing away.
 
 **The public hostnames are secrets.** This repository is public, so a non-obvious name
 committed in plain text is an obvious one. The HTTP hostnames live in SOPS
@@ -291,9 +293,9 @@ HAProxy before anything is written.
 
 ## Build plan
 
-1. **DNS and identity.** Audit the existing records in the `lilstrudel.com` zone. Remove it
-   from `local.zones`; add the edge's ACME IAM user; add the wildcard to the ddns job's two
-   lists.
+1. **DNS and identity.** Audit the existing records in the `lilstrudel.com` zone (only
+   `NS` and `SOA`). Remove it from `local.zones`; add the edge's ACME IAM user; declare
+   the wildcard `CNAME`, dormant until `public_ingress_ip` is set.
 2. **The box, dark.** BIOS hardening, DMZ access port and static address, Flatcar from
    Terraform-rendered Ignition, the reprovision path working end to end. No dst-nat yet.
 3. **The edge stack, still exposing nothing.** HAProxy with no backends (every connection
