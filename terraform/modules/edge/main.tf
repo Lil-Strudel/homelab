@@ -22,7 +22,9 @@ locals {
   files = [
     { path = "/etc/edge/haproxy/haproxy.cfg", mode = "0644", contents = file("${path.module}/files/haproxy.cfg") },
     { path = "/etc/edge/crowdsec/acquis.d/haproxy.yaml", mode = "0644", contents = file("${path.module}/files/crowdsec-acquis-haproxy.yaml") },
-    { path = "/etc/edge/crowdsec/crowdsec.env", mode = "0600", contents = "BOUNCER_KEY_mirror=${random_password.mirror_key.result}\nCOLLECTIONS=crowdsecurity/haproxy\nCUSTOM_HOSTNAME=${var.hostname}\n" },
+    # The key's fingerprint is in the bouncer name: the container never re-keys an existing
+    # bouncer, and CrowdSec's database outlives reprovisions.
+    { path = "/etc/edge/crowdsec/crowdsec.env", mode = "0600", contents = "BOUNCER_KEY_mirror_${substr(sha256(random_password.mirror_key.result), 0, 8)}=${random_password.mirror_key.result}\nCOLLECTIONS=crowdsecurity/haproxy\nCUSTOM_HOSTNAME=${var.hostname}\n" },
     { path = "/etc/edge/crowdsec/blocklist-mirror.yaml", mode = "0600", contents = templatefile("${path.module}/files/blocklist-mirror.yaml.tftpl", {
       lapi_key    = random_password.mirror_key.result
       trusted_ips = [var.gateway]

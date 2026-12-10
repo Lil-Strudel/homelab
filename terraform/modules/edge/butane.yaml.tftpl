@@ -106,7 +106,7 @@ systemd:
         [Service]
         Type=oneshot
         ExecStartPre=mkdir -p /var/lib/lego
-        ExecStart=docker run --rm --name lego --network host --log-driver journald --env-file /etc/edge/lego.env -v /var/lib/lego:/var/lib/lego ${lego_image} run%{ for d in acme_domains } --domains '${d}'%{ endfor } --dns route53 --accept-tos --path /var/lib/lego --pem --renew-days 30
+        ExecStart=docker run --rm --name lego --network host --log-driver journald --env-file /etc/edge/lego.env -v /var/lib/lego:/var/lib/lego ${lego_image} run%{ for d in acme_domains } --domains '${d}'%{ endfor } --dns route53 --dns.propagation.disable-rns --accept-tos --path /var/lib/lego --pem --renew-days 30
     - name: lego.timer
       enabled: true
       contents: |

@@ -19,6 +19,20 @@ loki.relabel "journal" {
   }
 
   rule {
+    source_labels = ["unit"]
+    regex         = "sshd@.+\\.service"
+    target_label  = "unit"
+    replacement   = "sshd@.service"
+  }
+
+  rule {
+    source_labels = ["unit"]
+    regex         = "session-[0-9]+\\.scope"
+    target_label  = "unit"
+    replacement   = "session.scope"
+  }
+
+  rule {
     source_labels = ["__journal_container_name"]
     target_label  = "container"
   }
