@@ -322,6 +322,10 @@ HAProxy before anything is written.
 
 ### Unverified, to settle during the build
 
+- **Edge AMT (open, deferred):** try an RTC reset (coin cell out for ~5 minutes) to
+  unprovision the admin-control-mode AMT stack, then re-run `rpc amtinfo`. If it survives,
+  the anti-spoofing containment stands as the answer. Re-check the BIOS settings afterwards
+  either way.
 - mc-router: that the address it puts in a generated header (override `true`) is the
   client's from the edge's PROXY header, not the edge's own.
 - Kavita's KOReader sync endpoint: users have reported `400` and `404` responses from it.
