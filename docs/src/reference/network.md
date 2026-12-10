@@ -19,7 +19,7 @@ ID: **`10.69.<vlan>.0/24`**, with the router as `.1`.
 | 20 | Guest | `10.69.20.0/24` | Isolated guest access |
 | 30 | Security | `10.69.30.0/24` | Cameras / surveillance |
 | 40 | IoT | `10.69.40.0/24` | Smart-home / untrusted IoT |
-| 50 | DMZ | `10.69.50.0/24` | Reserved for an internet-facing edge; empty |
+| 50 | DMZ | `10.69.50.0/24` | The internet-facing [edge host](../operations/edge.md), `10.69.50.10` |
 | 60 | Trusted | `10.69.60.0/24` | Kubernetes nodes + trusted hosts |
 | 100 | Management | `10.69.100.0/24` | Network gear, OOB (KVM, UPS) |
 
@@ -54,6 +54,7 @@ VLAN 100.
 | --- | --- | --- | --- |
 | Router | `ether1` | WAN | House modem |
 | Router | `sfp-sfpplus2` | Trunk | Core switch `sfp-sfpplus2` |
+| Router | `ether2` | DMZ | Edge host |
 | Router | `ether5`–`ether8` | Management | Local management access |
 | Router | `ether10` | Trunk | Media switch `ether2` |
 | Core switch | `sfp-sfpplus2` | Trunk | Router |
@@ -161,7 +162,7 @@ Trusted — is reachable only from Management and `wg-management`.
 | Guest (20) | ✅ | — | fully isolated (also wants AP client isolation) |
 | Security (30) | ❌ | — | fully isolated |
 | IoT (40) | ✅ | — | isolated from every other VLAN; devices on `Strudel-IoT` need the cloud to register |
-| DMZ (50) | ✅ | — | reserved for an internet-facing edge; nothing on it |
+| DMZ (50) | ✅ | — | the edge host; nothing is exposed through it yet. New outbound connections are logged (`dmz-egress`) |
 | Trusted (60) | ✅ | SNMP to the UPS cards | cluster nodes; pods reach services in-cluster, never through the router |
 | Management (100) | ✅ | everything | the admin plane |
 | `wg-home` | ✅ | Home, `10.69.65.0/24` | user plane; no Trusted, no Management, no router admin |

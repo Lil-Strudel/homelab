@@ -13,6 +13,10 @@ locals {
   ip = split("/", var.address)[0]
 }
 
+data "tls_public_key" "admin" {
+  private_key_openssh = var.ssh_private_key
+}
+
 resource "tls_private_key" "host" {
   algorithm = "ED25519"
 }
@@ -23,7 +27,7 @@ data "butane_config" "edge" {
     hostname            = var.hostname
     timezone            = var.timezone
     gateway             = var.gateway
-    ssh_authorized_keys = var.ssh_authorized_keys
+    ssh_authorized_keys = [data.tls_public_key.admin.public_key_openssh]
     host_key_private    = tls_private_key.host.private_key_openssh
     host_key_public     = tls_private_key.host.public_key_openssh
     reboot_window       = var.reboot_window
@@ -44,11 +48,11 @@ resource "terraform_data" "reprovision" {
   triggers_replace = sha256(data.butane_config.edge.rendered)
 
   connection {
-    type     = "ssh"
-    host     = local.ip
-    user     = "core"
-    agent    = true
-    host_key = tls_private_key.host.public_key_openssh
+    type        = "ssh"
+    host        = local.ip
+    user        = "core"
+    private_key = var.ssh_private_key
+    host_key    = tls_private_key.host.public_key_openssh
   }
 
   provisioner "file" {

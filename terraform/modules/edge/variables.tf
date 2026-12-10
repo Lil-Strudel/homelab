@@ -17,9 +17,10 @@ variable "timezone" {
   default = "America/Denver"
 }
 
-variable "ssh_authorized_keys" {
-  description = "Public keys allowed to log in as core"
-  type        = list(string)
+variable "ssh_private_key" {
+  description = "The admin key (OpenSSH format): its public half is authorized for core, and Terraform reprovisions with it"
+  type        = string
+  sensitive   = true
 }
 
 variable "admin_sources" {

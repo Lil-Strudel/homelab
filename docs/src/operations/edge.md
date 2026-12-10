@@ -11,7 +11,8 @@ exists and what it will run: [Decisions → Public Exposure](../decisions/public
 | The Butane config (network, SSH, updates, host firewall) | `modules/edge/butane.yaml.tftpl` + `modules/edge/files/` |
 | The host's SSH host key | `tls_private_key.host`, generated once and written by Ignition |
 | Reprovisioning on every change | `terraform_data.reprovision`, once `provisioned = true` |
-| The address, gateway, admin keys | `module "edge"` in `terraform/main.tf` |
+| The address and gateway | `module "edge"` in `terraform/main.tf` |
+| The admin SSH key | `edge_ssh_private_key` in `terraform/secrets.sops.yaml`; Terraform derives the public half |
 
 Because Terraform generates the SSH host key, the host's identity survives every
 reprovision and every reinstall, and Terraform pins it when it connects. Add it to your
@@ -25,7 +26,7 @@ cd terraform && terraform output -raw edge_host_key >> ~/.ssh/known_hosts
 
 1. **BIOS.** Turn off Intel AMT / ME networking (MEBx), set a BIOS password, and allow
    booting from USB for now.
-2. **Port.** Plug the box into its DMZ access port and boot a Flatcar stable ISO from a USB
+2. **Port.** Plug the box into router `ether2`, its DMZ access port, and boot a Flatcar stable ISO from a USB
    stick. The live system takes a DHCP address on the DMZ (`10.69.50.128` and up).
 3. **Open the live system to `scp`.** On its console:
 
@@ -66,15 +67,23 @@ stages it with `flatcar-reset --ignition-file`, and reboots. Ignition runs again
 clean root filesystem, so nothing configured by the old version survives — except the
 paths in `keep_paths` (`/var/log` today). Expect about a minute of downtime.
 
-Terraform connects as `core` with your SSH agent, so the agent needs a key listed in
-`local.edge_ssh_keys`, and the apply has to run from Management or `wg-management`.
+Terraform connects as `core` with the admin key from SOPS, so nothing needs to be in your
+SSH agent — but the apply has to run from Management or `wg-management`.
 
 Nothing on the host is hot-reloaded and nothing should be changed by hand: a manual
 change lasts until the next reprovision.
 
 ## Access
 
-`ssh core@10.69.50.10`, from Management or `wg-management` only. Both the router (nothing
+One dedicated ed25519 key, kept only in SOPS (admin recipient). Load it straight into
+your agent — it never touches disk:
+
+```bash
+sops -d --extract '["edge_ssh_private_key"]' terraform/secrets.sops.yaml | ssh-add -
+ssh core@10.69.50.10
+```
+
+From Management or `wg-management` only. Both the router (nothing
 else forwards into the DMZ) and the host's own nftables policy enforce that. The host
 accepts public keys only, for `core` only, with its single Terraform-managed ed25519 host
 key.

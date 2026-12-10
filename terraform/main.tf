@@ -177,8 +177,6 @@ locals {
   # WAN-side entry point for exposed services: the DMZ edge host, reached via dst-nat.
   # Empty until that host exists, which keeps the public wildcard record dormant.
   public_ingress_ip = ""
-
-  edge_ssh_keys = []
 }
 
 provider "routeros" {
@@ -262,6 +260,7 @@ module "router" {
 
   trunk_ports = ["sfp-sfpplus2", "ether10"]
   access_ports = {
+    "ether2"  = local.vlans["DMZ"]
     "ether5"  = local.vlans["Management"]
     "ether6"  = local.vlans["Management"]
     "ether7"  = local.vlans["Management"]
@@ -493,11 +492,11 @@ module "access_point_2" {
 module "edge" {
   source = "./modules/edge"
 
-  hostname            = "edge"
-  address             = "${local.base_ip}.${local.vlans["DMZ"]}.10/24"
-  gateway             = "${local.base_ip}.${local.vlans["DMZ"]}.1"
-  ssh_authorized_keys = local.edge_ssh_keys
-  admin_sources       = split(",", local.admin_sources)
+  hostname        = "edge"
+  address         = "${local.base_ip}.${local.vlans["DMZ"]}.10/24"
+  gateway         = "${local.base_ip}.${local.vlans["DMZ"]}.1"
+  ssh_private_key = data.sops_file.secrets.data["edge_ssh_private_key"]
+  admin_sources   = split(",", local.admin_sources)
 }
 
 output "edge_ignition" {
