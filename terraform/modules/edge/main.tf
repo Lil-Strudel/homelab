@@ -41,7 +41,7 @@ locals {
       AWS_HOSTED_ZONE_ID    = var.acme.hosted_zone_id
       AWS_REGION            = "us-east-1"
     } : "${k}=${v}\n"]) },
-    { path = "/etc/edge/certificate-metric.sh", mode = "0755", contents = file("${path.module}/files/certificate-metric.sh") },
+    { path = "/etc/edge/certificate-metric.sh", mode = "0644", contents = file("${path.module}/files/certificate-metric.sh") },
     { path = "/etc/edge/alloy/config.alloy", mode = "0644", contents = templatefile("${path.module}/files/config.alloy.tftpl", {
       relay_url = var.log_relay_url
     }) },

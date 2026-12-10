@@ -1,4 +1,3 @@
-#!/bin/sh
 set -eu
 dir=/var/lib/node-exporter
 mkdir -p "$dir"
