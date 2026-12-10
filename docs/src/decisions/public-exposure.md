@@ -210,10 +210,18 @@ Every server is public; every player is in the US.
   log file CrowdSec parses. It forwards to the cluster's mc-router with PROXY protocol v2.
 - **The cluster mc-router changes additively.** `--dynamic-proxy-protocol` with
   `--trusted-proxies` set to the edge's `/32` accepts headers from the edge and plain
-  connections from the LAN; LAN behaviour is unchanged, its default route included. Each
-  server's Service adds its public hostname to `mc-router.itzg.me/externalServerName`, which
-  takes a comma-separated list — mc-router's documentation does not say it rewrites the
-  handshake hostname, so the cluster has to recognise the public one.
+  connections from the LAN; LAN behaviour is unchanged, its default route included.
+- **The cluster has to recognise the public hostname.** mc-router replays the client's
+  original handshake bytes to the backend rather than rewriting them, so each server's
+  Service adds its public name to `mc-router.itzg.me/externalServerName`, which takes a
+  comma-separated list. Forge's `\0FML…` hostname suffix is stripped before matching.
+- **Every server declares its PROXY protocol override.** In dynamic mode, mc-router
+  forwards a received header to the backend — so without an override, a public player's
+  connection to a server that does not speak PROXY protocol would fail while LAN players
+  connected fine. The per-route override makes it deterministic: `true` for Paper (with its
+  own `proxy-protocol` on), where mc-router then sends a header for LAN connections too and
+  the server sees real addresses everywhere; `false` for a modpack without a PROXY protocol
+  mod, which never gets one.
 - **Only whitelisted players can wake a server**: `--auto-scale-allow-deny` with the same
   UUIDs as the whitelist. Without it, anyone who learns a hostname can wake every modpack
   and exhaust node memory.
@@ -303,8 +311,8 @@ HAProxy before anything is written.
 
 ### Unverified, to settle during the build
 
-- mc-router: that `--trusted-proxies` applies in `--dynamic-proxy-protocol` mode (its docs
-  imply it but never say so), and whether it rewrites the handshake hostname.
+- mc-router: that the address it puts in a generated header (override `true`) is the
+  client's from the edge's PROXY header, not the edge's own.
 - Kavita's KOReader sync endpoint: users have reported `400` and `404` responses from it.
 - RouterOS handling a ~460 KB fetched list (reading the file in chunks).
 - The CrowdSec SPOA bouncer is still labelled beta, and does not inspect request bodies
