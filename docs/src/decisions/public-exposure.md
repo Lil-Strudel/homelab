@@ -131,6 +131,11 @@ after it, raw TCP with PROXY protocol, stick tables, and a first-party CrowdSec 
 AppSec. Its own ACME client needs the Data Plane API for DNS-01, so a `lego` timer does the
 certificate instead — one fewer daemon.
 
+The images are pinned in `terraform/modules/edge/images.tf` and bumped by Renovate. HAProxy
+is held to its current LTS branch by a `packageRules` entry: the odd-numbered releases
+between LTS branches are supported for months, not years, and the edge is the last machine
+that should chase them.
+
 ### Hardware
 
 - **Intel AMT.** On vPro models it shares the NIC and listens on its own ports beneath the

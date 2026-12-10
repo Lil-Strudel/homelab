@@ -28,6 +28,12 @@ in lockstep, so the two never drift.
 | prometheus-snmp-exporter | `9.21.1` | `platform/controllers/snmp-exporter/helm-release.yaml` (chart version) |
 | Intel device plugins operator | `0.37.2` | `platform/controllers/intel-device-plugins/helm-release.yaml` (chart version) |
 | Intel GPU plugin | `0.37.2` | `platform/configs/intel-device-plugins/gpu-device-plugin.yaml` (`spec.image` tag) |
+| HAProxy (edge) | `3.4.9-alpine` | `terraform/modules/edge/images.tf` (container image tag) |
+| CrowdSec (edge) | `v1.8.3` | `terraform/modules/edge/images.tf` (container image tag) |
+| CrowdSec blocklist-mirror (edge) | `v0.0.6` | `terraform/modules/edge/images.tf` (container image tag) |
+| lego (edge) | `v5.9.0` | `terraform/modules/edge/images.tf` (container image tag) |
+| node-exporter (edge) | `v1.13.1` | `terraform/modules/edge/images.tf` (container image tag) |
+| Grafana Alloy (edge) | `v1.22.1` | `terraform/modules/edge/images.tf` (container image tag) |
 | CloudNativePG | `0.29.2` | `platform/controllers/cnpg/operator.yaml` (chart version) |
 | plugin-barman-cloud | `0.9.0` | `platform/controllers/cnpg/plugin-barman-cloud.yaml` (chart version) |
 | PostgreSQL | `19-standard-trixie` | `platform/configs/cnpg/image-catalog.yaml` (tag + digest) |

@@ -292,6 +292,90 @@
       "depNameTemplate": "rust-lang/mdBook",
       "datasourceTemplate": "github-releases",
       "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/terraform/modules/edge/images\\.tf$/",
+        "/docs/src/reference/versions\\.md$/"
+      ],
+      "matchStrings": [
+        "docker\\.io/library/haproxy:(?<currentValue>[0-9a-z.-]+)\"",
+        "HAProxy \\(edge\\) \\| `(?<currentValue>[0-9a-z.-]+)`"
+      ],
+      "depNameTemplate": "library/haproxy",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/terraform/modules/edge/images\\.tf$/",
+        "/docs/src/reference/versions\\.md$/"
+      ],
+      "matchStrings": [
+        "docker\\.io/crowdsecurity/crowdsec:(?<currentValue>[0-9a-z.-]+)\"",
+        "CrowdSec \\(edge\\) \\| `(?<currentValue>[0-9a-z.-]+)`"
+      ],
+      "depNameTemplate": "crowdsecurity/crowdsec",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/terraform/modules/edge/images\\.tf$/",
+        "/docs/src/reference/versions\\.md$/"
+      ],
+      "matchStrings": [
+        "docker\\.io/crowdsecurity/blocklist-mirror:(?<currentValue>[0-9a-z.-]+)\"",
+        "CrowdSec blocklist-mirror \\(edge\\) \\| `(?<currentValue>[0-9a-z.-]+)`"
+      ],
+      "depNameTemplate": "crowdsecurity/blocklist-mirror",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/terraform/modules/edge/images\\.tf$/",
+        "/docs/src/reference/versions\\.md$/"
+      ],
+      "matchStrings": [
+        "docker\\.io/goacme/lego:(?<currentValue>[0-9a-z.-]+)\"",
+        "lego \\(edge\\) \\| `(?<currentValue>[0-9a-z.-]+)`"
+      ],
+      "depNameTemplate": "goacme/lego",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/terraform/modules/edge/images\\.tf$/",
+        "/docs/src/reference/versions\\.md$/"
+      ],
+      "matchStrings": [
+        "docker\\.io/prom/node-exporter:(?<currentValue>[0-9a-z.-]+)\"",
+        "node-exporter \\(edge\\) \\| `(?<currentValue>[0-9a-z.-]+)`"
+      ],
+      "depNameTemplate": "prom/node-exporter",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/terraform/modules/edge/images\\.tf$/",
+        "/docs/src/reference/versions\\.md$/"
+      ],
+      "matchStrings": [
+        "docker\\.io/grafana/alloy:(?<currentValue>[0-9a-z.-]+)\"",
+        "Grafana Alloy \\(edge\\) \\| `(?<currentValue>[0-9a-z.-]+)`"
+      ],
+      "depNameTemplate": "grafana/alloy",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
     }
   ],
   "packageRules": [
@@ -428,6 +512,15 @@
     {
       "matchManagers": ["terraform"],
       "rangeStrategy": "bump"
+        },
+    {
+      "matchPackageNames": ["crowdsecurity/crowdsec", "crowdsecurity/blocklist-mirror"],
+      "groupName": "crowdsec"
+    },
+    {
+      "description": "The edge host tracks HAProxy's LTS line; odd minors are short-lived. See docs/src/decisions/public-exposure.md.",
+      "matchPackageNames": ["library/haproxy"],
+      "allowedVersions": "/^3\\.4\\./"
     }
   ],
   "lockFileMaintenance": {
