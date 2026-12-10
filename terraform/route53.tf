@@ -243,3 +243,16 @@ resource "aws_route53_record" "public_zone_policy" {
   ttl      = 3600
   records  = each.value.records
 }
+
+resource "aws_route53_record" "minecraft_srv" {
+  for_each = local.public_ingress_ip != "" ? toset(local.minecraft.hostnames) : toset([])
+
+  provider = aws.dns
+  zone_id  = data.aws_route53_zone.public.zone_id
+  name     = "_minecraft._tcp.${each.value}"
+  type     = "SRV"
+  ttl      = 3600
+  # The client puts the SRV target in its handshake, so the target must be the published
+  # name itself for mc-router to route it.
+  records = ["0 0 ${local.minecraft.wan_port} ${each.value}."]
+}

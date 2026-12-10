@@ -47,6 +47,13 @@ spec:
             - --metrics-backend=prometheus
             - --api-binding=:8080
             - --record-logins
+            - --dynamic-proxy-protocol
+            - --trusted-proxies=10.69.50.10/32
+            - --auto-scale-allow-deny=/config/allow-deny.json
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
           ports:
             - name: minecraft
               containerPort: 25565
@@ -69,3 +76,7 @@ spec:
               memory: 64Mi
             limits:
               memory: 128Mi
+      volumes:
+        - name: config
+          configMap:
+            name: mc-router-config

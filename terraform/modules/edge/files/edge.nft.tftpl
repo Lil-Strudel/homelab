@@ -9,7 +9,8 @@ table inet edge {
     iif lo accept
     ip protocol icmp accept
     ip saddr { ${join(", ", admin_sources)} } tcp dport 22 accept
-    tcp dport ${public_port} accept
+    tcp dport ${public_ports.minecraft} ct state new limit rate 20/second log prefix "minecraft-connect "
+    tcp dport { ${join(", ", values(public_ports))} } accept
     ip saddr { ${join(", ", metrics_sources)} } tcp dport { ${join(", ", metrics_ports)} } accept
     ip saddr ${router_ip} tcp dport ${blocklist_port} accept
   }

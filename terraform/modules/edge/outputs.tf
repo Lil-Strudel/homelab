@@ -17,8 +17,8 @@ output "metrics_ports" {
   value = local.metrics_ports
 }
 
-output "public_port" {
-  value = local.public_port
+output "public_ports" {
+  value = local.public_ports
 }
 
 output "blocklist_url" {

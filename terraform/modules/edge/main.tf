@@ -15,7 +15,7 @@ terraform {
 locals {
   ip = split("/", var.address)[0]
 
-  public_port    = 8443
+  public_ports   = { https = 8443, minecraft = 25565 }
   metrics_ports  = [9100, 8405, 6060]
   blocklist_port = 41412
 
@@ -24,6 +24,10 @@ locals {
     { path = "/etc/edge/haproxy/crowdsec.cfg", mode = "0644", contents = file("${path.module}/files/haproxy-spoe-crowdsec.cfg") },
     { path = "/etc/edge/haproxy-certificate.sh", mode = "0644", contents = file("${path.module}/files/haproxy-certificate.sh") },
     { path = "/etc/edge/crowdsec/acquis.d/appsec.yaml", mode = "0644", contents = file("${path.module}/files/crowdsec-acquis-appsec.yaml") },
+    { path = "/etc/edge/crowdsec/acquis.d/mc-router.yaml", mode = "0600", contents = templatefile("${path.module}/files/crowdsec-acquis-mc-router.yaml.tftpl", { token = random_password.mc_router_webhook.result }) },
+    { path = "/etc/edge/crowdsec/parsers/edge-mc-router.yaml", mode = "0644", contents = file("${path.module}/files/crowdsec-parser-mc-router.yaml") },
+    { path = "/etc/edge/crowdsec/scenarios/edge-unknown-minecraft-host.yaml", mode = "0644", contents = file("${path.module}/files/crowdsec-scenario-unknown-minecraft-host.yaml") },
+    { path = "/etc/edge/mc-router.env", mode = "0600", contents = "WEBHOOK_HEADERS=X-Webhook-Token=${random_password.mc_router_webhook.result}\n" },
     { path = "/etc/edge/crowdsec/simulation.yaml", mode = "0644", contents = file("${path.module}/files/crowdsec-simulation.yaml") },
     { path = "/etc/edge/crowdsec/spoa-bouncer.yaml", mode = "0600", contents = templatefile("${path.module}/files/crowdsec-spoa-bouncer.yaml.tftpl", { lapi_key = random_password.spoa_key.result }) },
     { path = "/etc/edge/crowdsec/acquis.d/haproxy.yaml", mode = "0644", contents = file("${path.module}/files/crowdsec-acquis-haproxy.yaml") },
@@ -51,13 +55,16 @@ locals {
   ]
 
   crowdsec_mounts = {
-    "acquis.d/haproxy.yaml"           = "acquis.d/haproxy.yaml"
-    "acquis.d/appsec.yaml"            = "acquis.d/appsec.yaml"
-    "simulation.yaml"                 = "simulation.yaml"
-    "config.yaml.local"               = "config.yaml.local"
-    "profiles.yaml"                   = "profiles.yaml"
-    "parsers/edge-haproxy-sni.yaml"   = "parsers/s01-parse/edge-haproxy-sni.yaml"
-    "scenarios/edge-unknown-sni.yaml" = "scenarios/edge-unknown-sni.yaml"
+    "acquis.d/haproxy.yaml"                      = "acquis.d/haproxy.yaml"
+    "acquis.d/appsec.yaml"                       = "acquis.d/appsec.yaml"
+    "acquis.d/mc-router.yaml"                    = "acquis.d/mc-router.yaml"
+    "parsers/edge-mc-router.yaml"                = "parsers/s01-parse/edge-mc-router.yaml"
+    "scenarios/edge-unknown-minecraft-host.yaml" = "scenarios/edge-unknown-minecraft-host.yaml"
+    "simulation.yaml"                            = "simulation.yaml"
+    "config.yaml.local"                          = "config.yaml.local"
+    "profiles.yaml"                              = "profiles.yaml"
+    "parsers/edge-haproxy-sni.yaml"              = "parsers/s01-parse/edge-haproxy-sni.yaml"
+    "scenarios/edge-unknown-sni.yaml"            = "scenarios/edge-unknown-sni.yaml"
   }
 
   containers = {
@@ -81,6 +88,13 @@ locals {
       run_args    = "--read-only --cap-drop ALL --security-opt no-new-privileges -v /etc/edge/crowdsec/spoa-bouncer.yaml:/etc/crowdsec/bouncers/crowdsec-spoa-bouncer.yaml:ro"
       image       = local.images.spoa_bouncer
       command     = ""
+    }
+    mc-router = {
+      description = "mc-router (public Minecraft entry point)"
+      pre         = []
+      run_args    = "--read-only --cap-drop ALL --security-opt no-new-privileges --env-file /etc/edge/mc-router.env"
+      image       = local.images.mc_router
+      command     = "--port=${local.public_ports.minecraft} --mapping=${join(",", [for host, backend in var.minecraft_routes : "${host}=${backend}"])} --use-proxy-protocol --connection-rate-limit=5 --record-logins --webhook-url=http://127.0.0.1:4243/mc-router --webhook-events=connect"
     }
     crowdsec-mirror = {
       description = "CrowdSec blocklist mirror (pulled by the router)"
@@ -107,6 +121,11 @@ locals {
 }
 
 resource "random_password" "mirror_key" {
+  length  = 48
+  special = false
+}
+
+resource "random_password" "mc_router_webhook" {
   length  = 48
   special = false
 }
@@ -141,7 +160,7 @@ data "butane_config" "edge" {
     sshd_config = file("${path.module}/files/sshd_config")
     firewall = templatefile("${path.module}/files/edge.nft.tftpl", {
       admin_sources   = var.admin_sources
-      public_port     = local.public_port
+      public_ports    = local.public_ports
       metrics_sources = var.metrics_sources
       metrics_ports   = local.metrics_ports
       router_ip       = var.gateway

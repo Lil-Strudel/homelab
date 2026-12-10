@@ -1,0 +1,10 @@
+type: trigger
+name: edge/unknown-minecraft-host
+description: A connection to the Minecraft port whose handshake names no published server
+filter: "evt.Meta.log_type == 'mc_router_connect' && evt.Meta.mc_status == 'missing-backend'"
+groupby: evt.Meta.source_ip
+blackhole: 1h
+labels:
+  service: minecraft
+  behavior: "tcp:scan"
+  remediation: true

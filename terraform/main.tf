@@ -177,6 +177,13 @@ locals {
     "admin.16e.link"            = { ip = "10.69.65.22", zone = "16e.link", expose = null }
   }
 
+  # Minecraft hostnames are public by design: each must also be listed in its server's
+  # mc-router.itzg.me/externalServerName annotation, since mc-router replays the handshake.
+  minecraft = {
+    hostnames = ["mc.${local.public_zone}"]
+    wan_port  = 30565
+  }
+
   exposed_services = {
     for fqdn, s in local.services : split(".", fqdn)[0] => merge(s.expose, { internal_name = fqdn, address = s.ip })
     if s.expose != null
@@ -303,9 +310,12 @@ module "router" {
 
   snmp_targets = ["10.69.100.40", "10.69.100.41"]
 
-  edge_address           = module.edge.ip
-  edge_metrics_ports     = module.edge.metrics_ports
-  public_ports           = { "443" = module.edge.public_port }
+  edge_address       = module.edge.ip
+  edge_metrics_ports = module.edge.metrics_ports
+  public_ports = {
+    "443"                              = module.edge.public_ports.https
+    tostring(local.minecraft.wan_port) = module.edge.public_ports.minecraft
+  }
   public_ingress_enabled = local.public_ingress_ip != ""
 
   address_list_sources = {
@@ -319,6 +329,7 @@ module "router" {
   dmz_pinholes = merge(
     { "alloy-dmz" = { address = local.services["alloy-dmz.lilstrudel.io"].ip, protocol = "tcp", port = 443 } },
     { for name, s in local.exposed_services : name => { address = s.address, protocol = "tcp", port = 443 } },
+    { "minecraft" = { address = local.services["mc.lilstrudel.io"].ip, protocol = "tcp", port = 25565 } },
   )
 
   wg_home_private_key       = data.sops_file.secrets.data["wireguard_home_private_key"]
@@ -526,8 +537,9 @@ module "edge" {
   admin_sources   = split(",", local.admin_sources)
   provisioned     = true
 
-  metrics_sources = ["${local.base_ip}.${local.vlans["Trusted"]}.0/24"]
-  log_relay_url   = "https://alloy-dmz.${local.domain}/loki/api/v1/push"
+  metrics_sources  = ["${local.base_ip}.${local.vlans["Trusted"]}.0/24"]
+  log_relay_url    = "https://alloy-dmz.${local.domain}/loki/api/v1/push"
+  minecraft_routes = { for host in local.minecraft.hostnames : host => "${local.services["mc.lilstrudel.io"].ip}:25565" }
   public_services = { for name, s in local.exposed_services : name => {
     public_name   = "${data.sops_file.secrets.data[s.hostname_key]}.${local.public_zone}"
     internal_name = s.internal_name

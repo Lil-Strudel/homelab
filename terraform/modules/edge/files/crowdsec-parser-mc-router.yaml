@@ -1,0 +1,15 @@
+name: edge/mc-router
+description: Connections reported by the edge's mc-router webhook
+filter: "evt.Parsed.program == 'mc-router' && JsonExtract(evt.Parsed.message, 'event') == 'connect'"
+onsuccess: next_stage
+statics:
+  - meta: log_type
+    value: mc_router_connect
+  - meta: service
+    value: minecraft
+  - meta: source_ip
+    expression: JsonExtract(evt.Parsed.message, 'client.host')
+  - meta: mc_status
+    expression: JsonExtract(evt.Parsed.message, 'status')
+  - meta: mc_server
+    expression: JsonExtract(evt.Parsed.message, 'server')

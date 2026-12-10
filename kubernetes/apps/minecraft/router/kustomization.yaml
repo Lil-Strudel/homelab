@@ -6,3 +6,8 @@ resources:
   - service.yaml
   - service-api.yaml
   - network-policy.yaml
+configMapGenerator:
+  - name: mc-router-config
+    namespace: minecraft
+    files:
+      - config/allow-deny.json

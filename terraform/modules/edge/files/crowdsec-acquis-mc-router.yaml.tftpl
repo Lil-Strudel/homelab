@@ -1,0 +1,8 @@
+source: http
+listen_addr: 127.0.0.1:4243
+path: /mc-router
+auth_type: headers
+headers:
+  X-Webhook-Token: ${token}
+labels:
+  type: mc-router

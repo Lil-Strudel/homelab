@@ -4,7 +4,8 @@ metadata:
   name: mc
   namespace: minecraft
   annotations:
-    # defaultServer only, never alongside externalServerName: mc-router reads the two in an
-    # if/else and silently ignores the default when both are present.
-    mc-router.itzg.me/defaultServer: "true"
+    # mc-router reads externalServerName and defaultServer in an if/else, so this server
+    # cannot also be the default route.
+    mc-router.itzg.me/externalServerName: "mc.lilstrudel.io,mc.lilstrudel.com"
+    mc-router.itzg.me/proxyProtocol: "false" # mc-health and mc-monitor connect directly, without a PROXY header
     mc-router.itzg.me/autoScaleWaitTimeout: "3m"

@@ -390,6 +390,20 @@
       "depNameTemplate": "grafana/alloy",
       "datasourceTemplate": "docker",
       "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/terraform/modules/edge/images\\.tf$/",
+        "/docs/src/reference/versions\\.md$/"
+      ],
+      "matchStrings": [
+        "docker\\.io/itzg/mc-router:(?<currentValue>[0-9a-z.-]+)\"",
+        "mc-router \\(edge\\) \\| `(?<currentValue>[0-9a-z.-]+)`"
+      ],
+      "depNameTemplate": "itzg/mc-router",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
     }
   ],
   "packageRules": [
