@@ -3,5 +3,6 @@ kind: Kustomization
 resources:
 - ceph-scrapes.yaml
 - edge-scrapes.yaml
+- edge-alerts.yaml
 - cilium-scrapes.yaml
 - ups-scrapes.yaml

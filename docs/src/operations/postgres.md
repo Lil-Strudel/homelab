@@ -150,8 +150,8 @@ vmagent scrapes from the `victoria-metrics` namespace, so each app's
 `CiliumNetworkPolicy` opens 9187 to it explicitly; the same-namespace rule that covers the
 instance-to-instance traffic does not reach across.
 
-There is no alerting yet — `vmalert` and Alertmanager are both disabled, so these metrics
-are collected and graphable but nothing pages on them.
+Nothing pages on these yet: alerting exists ([Observability → Alerts](observability.md#alerts)),
+but no rules cover Postgres.
 
 ## Health check
 

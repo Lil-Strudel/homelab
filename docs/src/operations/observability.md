@@ -120,8 +120,39 @@ so it depends on the router's forward rule for SNMP to the UPS cards — see
 with the exporter healthy is that rule, the card's SNMPv3 access list, or mismatched
 credentials.
 
-Alertmanager, `vmalert`, and the chart's default rules are disabled too — there is no
-alerting path yet, and rules that fire into nothing are noise.
+## Alerts
+
+Alerts post to the `🔥・alerts` channel in the Discord server, through its "Oven Thermometer"
+webhook. Two evaluators feed one Alertmanager:
+
+- **vmalert** evaluates metric rules from `VMRule`s, but only those labelled
+  `alerts: discord`. The chart's sync job keeps about 140 default alerting rules in the
+  cluster, many for components Talos never exposes (controller manager, scheduler, etcd), so
+  selecting everything would page on things that are absent by design.
+- **Loki's ruler** evaluates log rules from the `loki-rules` ConfigMap
+  (`platform/controllers/loki/rules.yaml`), mounted where single-binary Loki reads
+  local rules for the `fake` tenant. The chart's rules sidecar stays off, because its
+  ClusterRole would grant every Secret in the cluster.
+
+Alertmanager's whole config, webhook included, is the SOPS secret `alertmanager-discord`,
+which the `VMAlertmanager` reads through `configSecret`. Alerts are grouped by name,
+repeated every 12 hours while firing, and announced again when they resolve.
+
+| Rule source | Alerts |
+| --- | --- |
+| `VMRule` `edge` (`platform/configs/observability/edge-alerts.yaml`) | a scrape target down; the wildcard certificate under 21 days, or its metric missing; the community blocklist under 5,000 entries; local bans over 500; over 10 public connections a second; the clock unsynced; the root filesystem over 90% |
+| `loki-rules` | the router's CrowdSec list not loaded for 2 hours; a failed geo-list refresh; DMZ egress denied by the allowlist; no edge logs for 30 minutes |
+
+Thresholds for bans and connection rates are first guesses, to be tuned against what the
+public port actually sees.
+
+To test the path end to end, post an alert straight to Alertmanager:
+
+```bash
+kubectl -n victoria-metrics exec vmalertmanager-vm-0 -c alertmanager -- \
+  amtool alert add DiscordPathTest severity=info --annotation=summary="Test alert" \
+  --end="$(date -u -d '+5 min' +%Y-%m-%dT%H:%M:%SZ)" --alertmanager.url=http://localhost:9093
+```
 
 ## Logs
 

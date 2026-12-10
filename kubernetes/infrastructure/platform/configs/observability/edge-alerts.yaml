@@ -1,0 +1,70 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: edge
+  namespace: victoria-metrics
+  labels:
+    alerts: discord
+spec:
+  groups:
+    - name: edge
+      rules:
+        - alert: EdgeScrapeDown
+          expr: up{instance="edge"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.job }} on the edge host has not answered a scrape for 5 minutes."
+        - alert: EdgeCertificateExpiring
+          expr: edge_certificate_not_after_seconds{instance="edge"} - time() < 21 * 86400
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "The {{ $labels.domain }} certificate expires in {{ $value | humanizeDuration }}."
+            description: lego renews at 30 days, so renewal has been failing for over a week. See `{job="edge", container="lego"}`.
+        - alert: EdgeCertificateMetricMissing
+          expr: absent(edge_certificate_not_after_seconds{instance="edge"})
+          for: 6h
+          labels:
+            severity: warning
+          annotations:
+            summary: The edge host is not reporting its certificate's expiry.
+            description: lego.service writes it after every run, so lego has not run since the last boot or the script failed.
+        - alert: CrowdSecCommunityListLow
+          expr: sum(cs_active_decisions{instance="edge", origin="CAPI"}) < 5000 or absent(cs_active_decisions{instance="edge", origin="CAPI"})
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: CrowdSec on the edge holds fewer than 5,000 community bans (normally about 15,000).
+            description: The central API pull is failing, so the router's CrowdSec list is shrinking to local bans only.
+        - alert: CrowdSecLocalBansHigh
+          expr: sum(cs_active_decisions{instance="edge", origin="crowdsec"}) > 500
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "The edge holds {{ $value }} bans of its own, far above its usual level."
+        - alert: EdgePublicConnectionSurge
+          expr: sum(rate(haproxy_frontend_connections_total{instance="edge", proxy="public"}[5m])) > 10
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "The public port is taking {{ $value | humanize }} connections per second."
+        - alert: EdgeClockUnsynced
+          expr: node_timex_sync_status{instance="edge"} == 0
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: The edge host's clock is not synchronised with the router.
+        - alert: EdgeDiskFilling
+          expr: node_filesystem_avail_bytes{instance="edge", mountpoint="/"} / node_filesystem_size_bytes{instance="edge", mountpoint="/"} < 0.1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: The edge host's root filesystem is over 90% full.

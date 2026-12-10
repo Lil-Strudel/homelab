@@ -64,6 +64,13 @@ spec:
         delete_request_store: s3
       ingester:
         chunk_encoding: snappy
+      rulerConfig:
+        storage:
+          type: local
+          local:
+            directory: /etc/loki/rules
+        rule_path: /var/loki/ruler-scratch
+        alertmanager_url: http://vmalertmanager-vm.victoria-metrics.svc:9093
 
     sidecar:
       rules:
@@ -78,6 +85,14 @@ spec:
             name: loki-bucket
         - secretRef:
             name: loki-bucket
+      extraVolumes:
+        - name: rules
+          configMap:
+            name: loki-rules
+      extraVolumeMounts:
+        - name: rules
+          mountPath: /etc/loki/rules/fake # `fake` is the tenant ID Loki uses when auth_enabled is false
+          readOnly: true
       persistence:
         enabled: true
         storageClass: ceph-block
