@@ -130,6 +130,15 @@ The file is a `configMapGenerator` input, so its content hash is part of every s
 spec: changing it rolls every server. That is required, not incidental — the image only
 writes `whitelist.json` at startup, so a restart is the only way the change takes effect.
 
+## Egress
+
+Servers reach only what `network-policy.yaml` lists: Paper's and Mojang's download hosts,
+S3 for backups, and Mojang's auth services. Since authlib 10 (Minecraft 26.x), auth first
+asks `discovery.minecraftservices.com` where the other services live; without it every
+login fails with *Authentication servers are down*, from the LAN too. `SKIP_DOWNLOAD_DEFAULTS`
+stops the image fetching default config files from GitHub, which the policy blocks and which
+otherwise adds two 2-minute timeouts to every wake.
+
 ## Backups
 
 Velero does **not** back these worlds up, and is explicitly excluded from the namespace — see

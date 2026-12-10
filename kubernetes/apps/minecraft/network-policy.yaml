@@ -65,6 +65,7 @@ spec:
         - matchName: "sessionserver.mojang.com"
         - matchName: "api.mojang.com"
         - matchName: "api.minecraftservices.com"
+        - matchName: "discovery.minecraftservices.com"
         - matchName: "textures.minecraft.net"
       toPorts:
         - ports:
