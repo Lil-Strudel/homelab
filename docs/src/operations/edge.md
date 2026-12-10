@@ -175,8 +175,11 @@ expires. Anything else is logged with the prefix `dmz-egress-denied` and dropped
 the `DmzEgressDenied` alert fires:
 
 ```logql
-{job="routeros"} |= "dmz-egress-denied"
+{job="routeros"} |= "dmz-egress-denied forward:"
 ```
+
+The `forward:` matters: the router also logs its own config changes, and a change to that
+rule quotes the prefix.
 
 The likeliest cause is Docker Hub moving its layer downloads to another CDN, which breaks
 image pulls at the next reprovision. Add the new hostname to `egress_https_hosts`. Alloy

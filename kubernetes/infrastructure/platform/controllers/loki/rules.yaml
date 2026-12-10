@@ -24,12 +24,12 @@ data:
               summary: The router's weekly US address-list refresh failed and kept the previous list.
               description: The previous list expires 15 days after it loaded, and the public port then closes to everyone.
           - alert: DmzEgressDenied
-            expr: 'sum(count_over_time({job="routeros"} |= "dmz-egress-denied" [10m])) > 0'
+            expr: 'sum(count_over_time({job="routeros"} |= "dmz-egress-denied forward:" [10m])) > 0'
             labels:
               severity: warning
             annotations:
               summary: The edge host tried to reach an internet address outside its egress allowlist.
-              description: Either a destination is missing from the allowlist (a new image registry or CDN) or the host is doing something it should not. See `{job="routeros"} |= "dmz-egress-denied"`.
+              description: Either a destination is missing from the allowlist (a new image registry or CDN) or the host is doing something it should not. See `{job="routeros"} |= "dmz-egress-denied forward:"`.
           - alert: EdgeLogsMissing
             expr: 'absent_over_time({job="edge"}[30m])'
             labels:
