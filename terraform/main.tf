@@ -497,6 +497,7 @@ module "edge" {
   gateway         = "${local.base_ip}.${local.vlans["DMZ"]}.1"
   ssh_private_key = data.sops_file.secrets.data["edge_ssh_private_key"]
   admin_sources   = split(",", local.admin_sources)
+  provisioned     = true
 }
 
 output "edge_ignition" {
