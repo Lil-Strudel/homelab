@@ -579,6 +579,28 @@ resource "routeros_ip_firewall_raw" "wan_icmp_drop" {
   comment           = "Drop ICMP from WAN above the rate limit"
 }
 
+resource "routeros_ip_firewall_raw" "dmz_dhcp_discover" {
+  chain        = "prerouting"
+  action       = "accept"
+  protocol     = "udp"
+  src_address  = "0.0.0.0"
+  src_port     = "68"
+  dst_port     = "67"
+  in_interface = "DMZ_VLAN"
+  comment      = "DMZ anti-spoofing: let DHCP discovery through"
+  place_before = routeros_ip_firewall_raw.dmz_antispoof.id
+}
+
+# The edge host's NIC also carries a provisioned Intel AMT stack on a foreign static address,
+# so nothing sourced outside the DMZ subnet may enter the router from that segment.
+resource "routeros_ip_firewall_raw" "dmz_antispoof" {
+  chain        = "prerouting"
+  action       = "drop"
+  src_address  = "!${var.base_ip}.${var.vlans["DMZ"]}.0/24"
+  in_interface = "DMZ_VLAN"
+  comment      = "DMZ anti-spoofing: drop sources outside the DMZ subnet"
+}
+
 ###################
 # Static DHCP Leases
 ###################

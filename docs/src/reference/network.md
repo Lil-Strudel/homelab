@@ -238,6 +238,11 @@ cost no conntrack state:
 | accept ICMP from WAN, limited `10,20:packet` | Keeps ping and PMTUD working at a sane rate. |
 | drop ICMP from WAN | Everything above that rate. |
 
+The DMZ gets an anti-spoofing pair in the same chain: DHCP discovery from `0.0.0.0` is
+accepted, then anything arriving on `DMZ_VLAN` not sourced from `10.69.50.0/24` is dropped.
+`rp_filter` is loose, so the default route would otherwise make any source look valid —
+and the edge host's NIC carries an Intel AMT stack on a foreign address.
+
 The ICMP pair's order is load-bearing: the accept must precede the drop, or every WAN ICMP
 packet is discarded instead of just the excess — which black-holes path-MTU discovery.
 

@@ -133,8 +133,15 @@ certificate instead — one fewer daemon.
 
 ### Hardware
 
-- **Intel AMT/ME networking off** in the BIOS/MEBx. On vPro models it shares the NIC and
-  listens on its own ports beneath the OS.
+- **Intel AMT.** On vPro models it shares the NIC and listens on its own ports beneath the
+  OS, where the host firewall cannot see it. This unit arrived **provisioned in admin
+  control mode** by a previous owner — static AMT address `10.121.159.35`, no MPS (so no
+  phone-home tunnel), password unknown — so it cannot be switched off from MEBx. It is
+  contained instead: its address is outside every routed range, the router answers ARP
+  only for its own addresses, and a `raw` anti-spoofing rule drops anything on the DMZ
+  segment not sourced from `10.69.50.0/24`. What remains is an attacker who already has
+  root on the edge using AMT for deeper persistence. An RTC reset may unprovision it;
+  check with `rpc amtinfo` (see [Operations → Edge Host](../operations/edge.md#intel-amt)).
 - BIOS password set; USB boot disabled after install.
 
 ## The proxy rewrites to internal names

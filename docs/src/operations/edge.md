@@ -103,6 +103,23 @@ the eventual allowlist can be read straight from the logs:
 {job="routeros"} |= "dmz-egress"
 ```
 
+## Intel AMT
+
+The NIC carries an Intel AMT stack that a previous owner provisioned in admin control mode,
+on its own static address (`10.121.159.35`), with an unknown password. It cannot be turned
+off from MEBx without that password; why it is tolerated, and how it is contained, is in
+[Decisions → Public Exposure](../decisions/public-exposure.md#hardware). Check its state
+from any live Linux on the box with Intel's
+[rpc-go](https://github.com/device-management-toolkit/rpc-go):
+
+```bash
+modprobe mei_me
+./rpc_linux_x64 amtinfo      # Control Mode: pre-provisioning means it is cleared
+```
+
+Set *Intel AMT Capability → Restrict MEBx Access* in the BIOS so the Ctrl+P menu stays
+behind the BIOS admin password.
+
 ## Recovery
 
 A config that breaks networking or SSH cannot be fixed over the network. Use the console:
