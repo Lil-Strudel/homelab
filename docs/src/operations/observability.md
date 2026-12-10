@@ -136,12 +136,15 @@ webhook. Two evaluators feed one Alertmanager:
 
 Alertmanager's whole config, webhook included, is the SOPS secret `alertmanager-discord`,
 which the `VMAlertmanager` reads through `configSecret`. Alerts are grouped by name,
-repeated every 12 hours while firing, and announced again when they resolve.
+repeated every 12 hours while firing, and announced again when they resolve. Alerts labelled
+`notify: traffic` take their own route instead: one 🌐 message per source address, no
+resolve message, repeated daily while the address keeps coming back.
 
 | Rule source | Alerts |
 | --- | --- |
 | `VMRule` `edge` (`platform/configs/observability/edge-alerts.yaml`) | a scrape target down; the wildcard certificate under 21 days, or its metric missing; the community blocklist under 5,000 entries; local bans over 500; over 10 public connections a second; the clock unsynced; the root filesystem over 90% |
 | `loki-rules` | the router's CrowdSec list not loaded for 2 hours; a failed geo-list refresh; DMZ egress denied by the allowlist; no edge logs for 30 minutes |
+| `loki-rules`, traffic | every internet connection that reaches HAProxy (`InternetConnection`, with its TLS hostname), and every address the router drops on the public port (`InternetBlocked`, with the reason: `geo`, `crowdsec` or `connlimit`, from the drop rules' `public-blocked-*` log prefixes) |
 
 Thresholds for bans and connection rates are first guesses, to be tuned against what the
 public port actually sees.
