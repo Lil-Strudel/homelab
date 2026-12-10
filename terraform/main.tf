@@ -306,8 +306,9 @@ module "router" {
   wg_management_private_key = data.sops_file.secrets.data["wireguard_management_private_key"]
 
   wg_home_peers = {
-    home-phone  = { public_key = "X7PrlehY0YkbVyv5hC0/xokHpnt927U8FTk3LFLF3lc=", address = "10.69.70.2/32" }
-    home-laptop = { public_key = "Q9orqASTgur6XGd/A7shxZM54tnPUhQ2gAlZgS4jYiM=", address = "10.69.70.3/32" }
+    home-phone    = { public_key = "X7PrlehY0YkbVyv5hC0/xokHpnt927U8FTk3LFLF3lc=", address = "10.69.70.2/32" }
+    home-laptop   = { public_key = "Q9orqASTgur6XGd/A7shxZM54tnPUhQ2gAlZgS4jYiM=", address = "10.69.70.3/32" }
+    sabrina-phone = { public_key = "S+ky/cNuY3WUszdJEdDU5TtmmU+TYwkRtSnNB4w8fXI=", address = "10.69.70.4/32" }
   }
   wg_management_peers = {
     mgmt-laptop = { public_key = "/cXRdojMazZKohtJy5v7BkYz8FoqhsydZvr9j25jfS0=", address = "10.69.80.2/32" }
