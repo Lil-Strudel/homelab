@@ -1,0 +1,17 @@
+table inet edge
+delete table inet edge
+
+table inet edge {
+  chain input {
+    type filter hook input priority filter; policy drop;
+    ct state established,related accept
+    ct state invalid drop
+    iif lo accept
+    ip protocol icmp accept
+    ip saddr { ${join(", ", admin_sources)} } tcp dport 22 accept
+  }
+
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+  }
+}

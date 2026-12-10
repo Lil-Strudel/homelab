@@ -1,0 +1,68 @@
+variant: flatcar
+version: 1.1.0
+passwd:
+  users:
+    - name: core
+      ssh_authorized_keys: ${jsonencode(ssh_authorized_keys)}
+storage:
+  files:
+    - path: /etc/hostname
+      mode: 0644
+      overwrite: true
+      contents:
+        inline: ${jsonencode("${hostname}\n")}
+    - path: /etc/systemd/network/00-dmz.network
+      mode: 0644
+      contents:
+        inline: ${jsonencode(network)}
+    - path: /etc/systemd/timesyncd.conf.d/10-router.conf
+      mode: 0644
+      contents:
+        inline: ${jsonencode("[Time]\nNTP=${gateway}\n")}
+    - path: /etc/flatcar/update.conf
+      mode: 0420
+      overwrite: true
+      contents:
+        inline: ${jsonencode("REBOOT_STRATEGY=reboot\nLOCKSMITHD_REBOOT_WINDOW_START=\"${reboot_window.start}\"\nLOCKSMITHD_REBOOT_WINDOW_LENGTH=${reboot_window.length}\n")}
+    - path: /etc/ssh/sshd_config
+      mode: 0600
+      overwrite: true
+      contents:
+        inline: ${jsonencode(sshd_config)}
+    - path: /etc/ssh/ssh_host_ed25519_key
+      mode: 0600
+      overwrite: true
+      contents:
+        inline: ${jsonencode(host_key_private)}
+    - path: /etc/ssh/ssh_host_ed25519_key.pub
+      mode: 0644
+      overwrite: true
+      contents:
+        inline: ${jsonencode(host_key_public)}
+    - path: /etc/nftables/edge.nft
+      mode: 0600
+      contents:
+        inline: ${jsonencode(firewall)}
+  links:
+    - path: /etc/localtime
+      overwrite: true
+      target: /usr/share/zoneinfo/${timezone}
+systemd:
+  units:
+    - name: edge-firewall.service
+      enabled: true
+      contents: |
+        [Unit]
+        Description=Edge host firewall
+        DefaultDependencies=no
+        Wants=network-pre.target
+        Before=network-pre.target shutdown.target
+        Conflicts=shutdown.target
+
+        [Service]
+        Type=oneshot
+        RemainAfterExit=yes
+        ExecStart=nft -f /etc/nftables/edge.nft
+
+        [Install]
+        WantedBy=sysinit.target

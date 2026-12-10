@@ -326,6 +326,19 @@ resource "routeros_ip_firewall_filter" "forward_invalid" {
   place_before     = routeros_ip_firewall_filter.forward_internet.id
 }
 
+# Passthrough: logs the DMZ's new outbound connections so its egress can later be narrowed
+# to what it actually uses.
+resource "routeros_ip_firewall_filter" "forward_dmz_egress_log" {
+  chain              = "forward"
+  action             = "log"
+  connection_state   = "new"
+  in_interface       = "DMZ_VLAN"
+  out_interface_list = routeros_interface_list.wan_list.name
+  log_prefix         = "dmz-egress"
+  comment            = "Log DMZ egress"
+  place_before       = routeros_ip_firewall_filter.forward_internet.id
+}
+
 resource "routeros_ip_firewall_filter" "forward_internet" {
   chain              = "forward"
   action             = "accept"

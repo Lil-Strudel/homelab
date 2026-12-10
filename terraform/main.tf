@@ -24,6 +24,14 @@ terraform {
       source  = "hashicorp/random"
       version = "~> 3.9"
     }
+    butane = {
+      source  = "poseidon/butane"
+      version = "0.15.0"
+    }
+    tls = {
+      source  = "hashicorp/tls"
+      version = "~> 4.4"
+    }
   }
 }
 
@@ -169,6 +177,8 @@ locals {
   # WAN-side entry point for exposed services: the DMZ edge host, reached via dst-nat.
   # Empty until that host exists, which keeps the public wildcard record dormant.
   public_ingress_ip = ""
+
+  edge_ssh_keys = []
 }
 
 provider "routeros" {
@@ -478,6 +488,27 @@ module "access_point_2" {
   admin_sources   = local.admin_sources
 
   trunk_ports = ["ether1"]
+}
+
+module "edge" {
+  source = "./modules/edge"
+
+  hostname            = "edge"
+  address             = "${local.base_ip}.${local.vlans["DMZ"]}.10/24"
+  gateway             = "${local.base_ip}.${local.vlans["DMZ"]}.1"
+  ssh_authorized_keys = local.edge_ssh_keys
+  admin_sources       = split(",", local.admin_sources)
+}
+
+output "edge_ignition" {
+  description = "Ignition config for the first install of the DMZ edge host (flatcar-install -i)."
+  value       = module.edge.ignition
+  sensitive   = true
+}
+
+output "edge_host_key" {
+  description = "The DMZ edge host's SSH public key, for known_hosts."
+  value       = "${module.edge.ip} ${module.edge.host_key}"
 }
 
 ##########################################

@@ -27,6 +27,7 @@
 - [Observability](./operations/observability.md)
 - [DNS & Certificates](./operations/dns-and-certificates.md)
 - [VPN Access](./operations/vpn-access.md)
+- [Edge Host](./operations/edge.md)
 - [Applications](./operations/applications.md)
 - [Media](./operations/media.md)
 - [Shelfmark Agent](./operations/shelfmark-agent.md)

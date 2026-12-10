@@ -1,0 +1,52 @@
+variable "hostname" {
+  type = string
+}
+
+variable "address" {
+  description = "Static address in CIDR form, e.g. 10.69.50.10/24"
+  type        = string
+}
+
+variable "gateway" {
+  description = "Default gateway; also the DNS and NTP server"
+  type        = string
+}
+
+variable "timezone" {
+  type    = string
+  default = "America/Denver"
+}
+
+variable "ssh_authorized_keys" {
+  description = "Public keys allowed to log in as core"
+  type        = list(string)
+}
+
+variable "admin_sources" {
+  description = "CIDRs the host firewall accepts SSH from"
+  type        = list(string)
+}
+
+variable "reboot_window" {
+  description = "When update_engine may reboot after applying an update (locksmith syntax)"
+  type = object({
+    start  = string
+    length = string
+  })
+  default = {
+    start  = "Tue 04:00"
+    length = "1h"
+  }
+}
+
+variable "provisioned" {
+  description = "False until the first install from the ignition output. True makes every config change reprovision the host over SSH."
+  type        = bool
+  default     = false
+}
+
+variable "keep_paths" {
+  description = "Regexes of paths that survive a reprovision (flatcar-reset --keep-paths)"
+  type        = list(string)
+  default     = ["/var/log"]
+}

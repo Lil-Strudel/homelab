@@ -1,0 +1,101 @@
+# Edge Host
+
+The DMZ edge host: an OptiPlex Micro 7070 running Flatcar at `10.69.50.10`, configured
+entirely by an Ignition config that Terraform renders in `terraform/modules/edge/`. Why it
+exists and what it will run: [Decisions → Public Exposure](../decisions/public-exposure.md).
+
+## What Terraform owns
+
+| Piece | Where |
+| --- | --- |
+| The Butane config (network, SSH, updates, host firewall) | `modules/edge/butane.yaml.tftpl` + `modules/edge/files/` |
+| The host's SSH host key | `tls_private_key.host`, generated once and written by Ignition |
+| Reprovisioning on every change | `terraform_data.reprovision`, once `provisioned = true` |
+| The address, gateway, admin keys | `module "edge"` in `terraform/main.tf` |
+
+Because Terraform generates the SSH host key, the host's identity survives every
+reprovision and every reinstall, and Terraform pins it when it connects. Add it to your
+`known_hosts` once:
+
+```bash
+cd terraform && terraform output -raw edge_host_key >> ~/.ssh/known_hosts
+```
+
+## Install (once)
+
+1. **BIOS.** Turn off Intel AMT / ME networking (MEBx), set a BIOS password, and allow
+   booting from USB for now.
+2. **Port.** Plug the box into its DMZ access port and boot a Flatcar stable ISO from a USB
+   stick. The live system takes a DHCP address on the DMZ (`10.69.50.128` and up).
+3. **Open the live system to `scp`.** On its console:
+
+   ```bash
+   sudo passwd core
+   ip -4 addr
+   ```
+
+4. **Copy the Ignition config** from a machine on Management or `wg-management` (the only
+   sources that can reach the DMZ). Render it into `/dev/shm` so the secrets in it never
+   touch a disk:
+
+   ```bash
+   cd terraform
+   terraform output -raw edge_ignition > /dev/shm/edge.ign
+   scp /dev/shm/edge.ign core@<live-ip>:
+   rm /dev/shm/edge.ign
+   ```
+
+5. **Install.** On the console, pick the internal disk from `lsblk`, then:
+
+   ```bash
+   sudo flatcar-install -d /dev/<disk> -C stable -i ~/edge.ign
+   ```
+
+   Pull the USB stick and reboot. The installer downloads the image, so this needs the
+   DMZ's internet access.
+6. **Lock the BIOS down.** Disable USB boot.
+7. **Hand it to Terraform.** Set `provisioned = true` on `module "edge"` and apply. The
+   reprovision resource is new, so this first apply reprovisions once with the config the
+   host already has — one reboot, after which every change applies the same way.
+
+## Changing the configuration
+
+Edit the module or its templates, then `terraform plan` / `apply`. A changed config
+replaces `terraform_data.reprovision`, which copies the new Ignition config to the host,
+stages it with `flatcar-reset --ignition-file`, and reboots. Ignition runs again from a
+clean root filesystem, so nothing configured by the old version survives — except the
+paths in `keep_paths` (`/var/log` today). Expect about a minute of downtime.
+
+Terraform connects as `core` with your SSH agent, so the agent needs a key listed in
+`local.edge_ssh_keys`, and the apply has to run from Management or `wg-management`.
+
+Nothing on the host is hot-reloaded and nothing should be changed by hand: a manual
+change lasts until the next reprovision.
+
+## Access
+
+`ssh core@10.69.50.10`, from Management or `wg-management` only. Both the router (nothing
+else forwards into the DMZ) and the host's own nftables policy enforce that. The host
+accepts public keys only, for `core` only, with its single Terraform-managed ed25519 host
+key.
+
+## Updates
+
+Flatcar updates itself from the stable channel (A/B partitions), and `update_engine` reboots
+into a new version inside the window set by `reboot_window` — Tuesdays 04:00–05:00.
+
+## Egress
+
+The DMZ still has open internet access. The router logs every new outbound connection
+from it with the prefix `dmz-egress`, which reaches Loki through the router's syslog, so
+the eventual allowlist can be read straight from the logs:
+
+```logql
+{job="routeros"} |= "dmz-egress"
+```
+
+## Recovery
+
+A config that breaks networking or SSH cannot be fixed over the network. Use the console:
+either fix forward in Terraform and reinstall from the ISO (steps 2–5), or — since a
+reinstall is cheap — just reinstall.

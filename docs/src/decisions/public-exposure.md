@@ -90,8 +90,10 @@ renders Butane into Ignition with the `poseidon/ct` provider; the first install 
 `flatcar-install -i`.
 
 **Every change is a reprovision**, secrets included. Terraform pushes the new Ignition config
-and runs `flatcar-reset --keep-paths` for the SSH host keys, `/var/lib/crowdsec`, and the
-certificate directory, then reboots. About a minute of downtime per change, and in exchange
+and runs `flatcar-reset --keep-paths` for `/var/log`, `/var/lib/crowdsec`, and the
+certificate directory, then reboots. The SSH host key needs no keeping: Terraform generates
+it and Ignition writes it, so the host's identity is part of the config and Terraform pins
+it when connecting. The runbook is [Operations → Edge Host](../operations/edge.md). About a minute of downtime per change, and in exchange
 the box can never drift from the repository — the same contract Talos gives the cluster.
 There are no uptime requirements here, so nothing is hot-reloaded.
 

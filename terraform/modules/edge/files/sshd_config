@@ -1,0 +1,11 @@
+HostKey /etc/ssh/ssh_host_ed25519_key
+UsePAM yes
+PermitRootLogin no
+AllowUsers core
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+UseDNS no
+PrintMotd no
+ClientAliveInterval 180
+Subsystem sftp internal-sftp
