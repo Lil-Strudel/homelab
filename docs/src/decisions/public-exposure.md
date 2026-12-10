@@ -1,8 +1,7 @@
 # Public Exposure
 
 How a handful of services reach a handful of people outside the house, and why every piece
-of it is shaped the way it is. Nothing here is built yet; this is the design the build follows.
-The phased plan is at the end.
+of it is shaped the way it is. The phased plan, with what is built so far, is at the end.
 
 ## The LAN is the primary
 
@@ -79,8 +78,9 @@ committed in plain text is an obvious one. And CT already lists every internal n
 list plus four random characters (about 32 bits). That is easy to type into a reader app, and
 out of reach for guessing: every wrong guess is an unknown SNI, banned on the first
 connection. The names are generated once and live in SOPS (`terraform/secrets.sops.yaml`,
-`public_hostname_<service>`); they are rendered into the edge config, the SNI allowlist and
-the CrowdSec scenario at plan time. Minecraft is the exception — see its section.
+`public_hostname_<service>`); they are rendered into the edge's HAProxy config at plan
+time, and nowhere else: HAProxy logs which service a connection matched, not its hostname,
+so the names stay out of Loki and alerts. Minecraft is the exception — see its section.
 
 ## The edge host
 
@@ -374,7 +374,8 @@ HAProxy before anything is written.
    rule, and the public wildcard record together.
 4. **Kavita and Audiobookshelf, whole** (milestone one): TLS termination with the wildcard
    certificate, the CrowdSec bouncer and AppSec, rate limits, the cheap path denials, and the
-   SNI allowlist growing from nothing to the two hostnames.
+   SNI allowlist growing from nothing to the two hostnames. Built; see
+   [Edge Host → The request path](../operations/edge.md#the-request-path).
 5. **Per-service gates** (later milestone), or single sign-on in front of both.
 6. **Minecraft.** Edge mc-router, the cluster-side flags and annotations, the wake allowlist,
    the SRV records, the second dst-nat.
@@ -393,6 +394,6 @@ HAProxy before anything is written.
 - mc-router: that the address it puts in a generated header (override `true`) is the
   client's from the edge's PROXY header, not the edge's own.
 - Kavita's KOReader sync endpoint: users have reported `400` and `404` responses from it.
-- The CrowdSec SPOA bouncer is still labelled beta, and does not inspect request bodies
-  over about 50 KB.
+- The CrowdSec SPOA bouncer is still labelled beta. HAProxy sends AppSec request bodies up
+  to 8 KB (its default buffer); larger bodies are checked without them.
 - That ShelfPlayer and plappa send the custom header on stream requests, not just API calls.

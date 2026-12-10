@@ -127,52 +127,59 @@ locals {
   # for the services range: this is the one place to look up a taken IP or claim a free
   # one. `ip` is the pinned Cilium LoadBalancer IP, `zone` must be one of local.zones.
   #
-  # `expose` is the whole internet-facing decision for a service — it drives the dst-nat
-  # rule and the DMZ -> service forward rule together, so a service that is not declared
-  # here cannot be reachable from the WAN. `null` means
-  # internal-only. The shape, once the edge host exists:
-  #
-  #   expose = {
-  #     wan_port = 443                            # dst-nat WAN -> edge host
-  #     backend  = { proto = "tcp", port = 443 }  # edge host -> this service's ip
-  #     enabled  = true                           # false keeps the path built but closed
-  #   }
+  # `expose` is the whole internet-facing decision for a service: it drives the edge's
+  # HAProxy config, its TLS hostname allowlist and the DMZ -> service pinhole together, so
+  # a service without it cannot be reached from the WAN. `null` means internal-only.
+  # `hostname_key` names the SOPS secret holding the public hostname's first label.
   services = {
-    "vault.lilstrudel.io"          = { ip = "10.69.65.20", zone = local.domain, expose = null }
-    "dashy.lilstrudel.io"          = { ip = "10.69.65.24", zone = local.domain, expose = null }
-    "immich.lilstrudel.io"         = { ip = "10.69.65.25", zone = local.domain, expose = null }
-    "period.lilstrudel.io"         = { ip = "10.69.65.27", zone = local.domain, expose = null }
-    "secret.lilstrudel.io"         = { ip = "10.69.65.26", zone = local.domain, expose = null }
-    "ceph.lilstrudel.io"           = { ip = "10.69.65.10", zone = local.domain, expose = null }
-    "mc.lilstrudel.io"             = { ip = "10.69.65.30", zone = local.domain, expose = null, match_subdomain = true }
-    "grafana.lilstrudel.io"        = { ip = "10.69.65.40", zone = local.domain, expose = null }
-    "loki.lilstrudel.io"           = { ip = "10.69.65.41", zone = local.domain, expose = null }
-    "vmsingle.lilstrudel.io"       = { ip = "10.69.65.42", zone = local.domain, expose = null }
-    "syslog.lilstrudel.io"         = { ip = "10.69.65.43", zone = local.domain, expose = null }
-    "alloy.lilstrudel.io"          = { ip = "10.69.65.44", zone = local.domain, expose = null }
-    "hubble.lilstrudel.io"         = { ip = "10.69.65.45", zone = local.domain, expose = null }
-    "alloy-dmz.lilstrudel.io"      = { ip = "10.69.65.46", zone = local.domain, expose = null }
-    "jellyfin.lilstrudel.io"       = { ip = "10.69.65.50", zone = local.domain, expose = null }
-    "seerr.lilstrudel.io"          = { ip = "10.69.65.51", zone = local.domain, expose = null }
-    "shoko.lilstrudel.io"          = { ip = "10.69.65.52", zone = local.domain, expose = null }
-    "sonarr.lilstrudel.io"         = { ip = "10.69.65.53", zone = local.domain, expose = null }
-    "radarr.lilstrudel.io"         = { ip = "10.69.65.54", zone = local.domain, expose = null }
-    "prowlarr.lilstrudel.io"       = { ip = "10.69.65.55", zone = local.domain, expose = null }
-    "bazarr.lilstrudel.io"         = { ip = "10.69.65.56", zone = local.domain, expose = null }
-    "qbittorrent.lilstrudel.io"    = { ip = "10.69.65.57", zone = local.domain, expose = null }
-    "sabnzbd.lilstrudel.io"        = { ip = "10.69.65.58", zone = local.domain, expose = null }
-    "kavita.lilstrudel.io"         = { ip = "10.69.65.59", zone = local.domain, expose = null }
-    "audiobookshelf.lilstrudel.io" = { ip = "10.69.65.60", zone = local.domain, expose = null }
-    "shelfmark.lilstrudel.io"      = { ip = "10.69.65.61", zone = local.domain, expose = null }
-    "suwayomi.lilstrudel.io"       = { ip = "10.69.65.62", zone = local.domain, expose = null }
-    "jellystat.lilstrudel.io"      = { ip = "10.69.65.63", zone = local.domain, expose = null }
-    "cleanuparr.lilstrudel.io"     = { ip = "10.69.65.64", zone = local.domain, expose = null }
-    "qbit-manage.lilstrudel.io"    = { ip = "10.69.65.65", zone = local.domain, expose = null }
-    "home.lilstrudel.io"           = { ip = "10.69.65.70", zone = local.domain, expose = null }
-    "z2m.lilstrudel.io"            = { ip = "10.69.65.71", zone = local.domain, expose = null }
-    "zwave.lilstrudel.io"          = { ip = "10.69.65.72", zone = local.domain, expose = null }
-    "16e.link"                     = { ip = "10.69.65.21", zone = "16e.link", expose = null }
-    "admin.16e.link"               = { ip = "10.69.65.22", zone = "16e.link", expose = null }
+    "vault.lilstrudel.io"       = { ip = "10.69.65.20", zone = local.domain, expose = null }
+    "dashy.lilstrudel.io"       = { ip = "10.69.65.24", zone = local.domain, expose = null }
+    "immich.lilstrudel.io"      = { ip = "10.69.65.25", zone = local.domain, expose = null }
+    "period.lilstrudel.io"      = { ip = "10.69.65.27", zone = local.domain, expose = null }
+    "secret.lilstrudel.io"      = { ip = "10.69.65.26", zone = local.domain, expose = null }
+    "ceph.lilstrudel.io"        = { ip = "10.69.65.10", zone = local.domain, expose = null }
+    "mc.lilstrudel.io"          = { ip = "10.69.65.30", zone = local.domain, expose = null, match_subdomain = true }
+    "grafana.lilstrudel.io"     = { ip = "10.69.65.40", zone = local.domain, expose = null }
+    "loki.lilstrudel.io"        = { ip = "10.69.65.41", zone = local.domain, expose = null }
+    "vmsingle.lilstrudel.io"    = { ip = "10.69.65.42", zone = local.domain, expose = null }
+    "syslog.lilstrudel.io"      = { ip = "10.69.65.43", zone = local.domain, expose = null }
+    "alloy.lilstrudel.io"       = { ip = "10.69.65.44", zone = local.domain, expose = null }
+    "hubble.lilstrudel.io"      = { ip = "10.69.65.45", zone = local.domain, expose = null }
+    "alloy-dmz.lilstrudel.io"   = { ip = "10.69.65.46", zone = local.domain, expose = null }
+    "jellyfin.lilstrudel.io"    = { ip = "10.69.65.50", zone = local.domain, expose = null }
+    "seerr.lilstrudel.io"       = { ip = "10.69.65.51", zone = local.domain, expose = null }
+    "shoko.lilstrudel.io"       = { ip = "10.69.65.52", zone = local.domain, expose = null }
+    "sonarr.lilstrudel.io"      = { ip = "10.69.65.53", zone = local.domain, expose = null }
+    "radarr.lilstrudel.io"      = { ip = "10.69.65.54", zone = local.domain, expose = null }
+    "prowlarr.lilstrudel.io"    = { ip = "10.69.65.55", zone = local.domain, expose = null }
+    "bazarr.lilstrudel.io"      = { ip = "10.69.65.56", zone = local.domain, expose = null }
+    "qbittorrent.lilstrudel.io" = { ip = "10.69.65.57", zone = local.domain, expose = null }
+    "sabnzbd.lilstrudel.io"     = { ip = "10.69.65.58", zone = local.domain, expose = null }
+    "kavita.lilstrudel.io" = { ip = "10.69.65.59", zone = local.domain, expose = {
+      hostname_key = "public_hostname_kavita"
+      deny_paths   = ["/api/plugin/", "/swagger"]
+      login_paths  = ["/api/account/login"]
+    } }
+    "audiobookshelf.lilstrudel.io" = { ip = "10.69.65.60", zone = local.domain, expose = {
+      hostname_key = "public_hostname_audiobookshelf"
+      deny_paths   = ["/feed/", "/share/", "/public/share/"]
+      login_paths  = ["/login"]
+    } }
+    "shelfmark.lilstrudel.io"   = { ip = "10.69.65.61", zone = local.domain, expose = null }
+    "suwayomi.lilstrudel.io"    = { ip = "10.69.65.62", zone = local.domain, expose = null }
+    "jellystat.lilstrudel.io"   = { ip = "10.69.65.63", zone = local.domain, expose = null }
+    "cleanuparr.lilstrudel.io"  = { ip = "10.69.65.64", zone = local.domain, expose = null }
+    "qbit-manage.lilstrudel.io" = { ip = "10.69.65.65", zone = local.domain, expose = null }
+    "home.lilstrudel.io"        = { ip = "10.69.65.70", zone = local.domain, expose = null }
+    "z2m.lilstrudel.io"         = { ip = "10.69.65.71", zone = local.domain, expose = null }
+    "zwave.lilstrudel.io"       = { ip = "10.69.65.72", zone = local.domain, expose = null }
+    "16e.link"                  = { ip = "10.69.65.21", zone = "16e.link", expose = null }
+    "admin.16e.link"            = { ip = "10.69.65.22", zone = "16e.link", expose = null }
+  }
+
+  exposed_services = {
+    for fqdn, s in local.services : split(".", fqdn)[0] => merge(s.expose, { internal_name = fqdn, address = s.ip })
+    if s.expose != null
   }
 
   # WAN-side entry point for exposed services: the DMZ edge host, reached via dst-nat.
@@ -309,9 +316,10 @@ module "router" {
     https = module.edge.egress_https_hosts
     dns   = [for ns in data.aws_route53_zone.public.name_servers : trimsuffix(ns, ".")]
   }
-  dmz_pinholes = {
-    "alloy-dmz" = { address = local.services["alloy-dmz.lilstrudel.io"].ip, protocol = "tcp", port = 443 }
-  }
+  dmz_pinholes = merge(
+    { "alloy-dmz" = { address = local.services["alloy-dmz.lilstrudel.io"].ip, protocol = "tcp", port = 443 } },
+    { for name, s in local.exposed_services : name => { address = s.address, protocol = "tcp", port = 443 } },
+  )
 
   wg_home_private_key       = data.sops_file.secrets.data["wireguard_home_private_key"]
   wg_management_private_key = data.sops_file.secrets.data["wireguard_management_private_key"]
@@ -520,6 +528,13 @@ module "edge" {
 
   metrics_sources = ["${local.base_ip}.${local.vlans["Trusted"]}.0/24"]
   log_relay_url   = "https://alloy-dmz.${local.domain}/loki/api/v1/push"
+  public_services = { for name, s in local.exposed_services : name => {
+    public_name   = "${data.sops_file.secrets.data[s.hostname_key]}.${local.public_zone}"
+    internal_name = s.internal_name
+    address       = s.address
+    deny_paths    = s.deny_paths
+    login_paths   = s.login_paths
+  } }
   acme = {
     domains           = ["*.${local.public_zone}"]
     hosted_zone_id    = data.aws_route53_zone.public.zone_id

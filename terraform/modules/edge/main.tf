@@ -20,17 +20,20 @@ locals {
   blocklist_port = 41412
 
   files = [
-    { path = "/etc/edge/haproxy/haproxy.cfg", mode = "0644", contents = file("${path.module}/files/haproxy.cfg") },
+    { path = "/etc/edge/haproxy/haproxy.cfg", mode = "0644", contents = templatefile("${path.module}/files/haproxy.cfg.tftpl", { services = var.public_services }) },
+    { path = "/etc/edge/haproxy/crowdsec.cfg", mode = "0644", contents = file("${path.module}/files/haproxy-spoe-crowdsec.cfg") },
+    { path = "/etc/edge/haproxy-certificate.sh", mode = "0644", contents = file("${path.module}/files/haproxy-certificate.sh") },
+    { path = "/etc/edge/crowdsec/acquis.d/appsec.yaml", mode = "0644", contents = file("${path.module}/files/crowdsec-acquis-appsec.yaml") },
+    { path = "/etc/edge/crowdsec/simulation.yaml", mode = "0644", contents = file("${path.module}/files/crowdsec-simulation.yaml") },
+    { path = "/etc/edge/crowdsec/spoa-bouncer.yaml", mode = "0600", contents = templatefile("${path.module}/files/crowdsec-spoa-bouncer.yaml.tftpl", { lapi_key = random_password.spoa_key.result }) },
     { path = "/etc/edge/crowdsec/acquis.d/haproxy.yaml", mode = "0644", contents = file("${path.module}/files/crowdsec-acquis-haproxy.yaml") },
     { path = "/etc/edge/crowdsec/config.yaml.local", mode = "0644", contents = file("${path.module}/files/crowdsec-config.yaml.local") },
     { path = "/etc/edge/crowdsec/profiles.yaml", mode = "0644", contents = file("${path.module}/files/crowdsec-profiles.yaml") },
     { path = "/etc/edge/crowdsec/parsers/edge-haproxy-sni.yaml", mode = "0644", contents = file("${path.module}/files/crowdsec-parser-haproxy-sni.yaml") },
-    { path = "/etc/edge/crowdsec/scenarios/edge-unknown-sni.yaml", mode = "0644", contents = templatefile("${path.module}/files/crowdsec-scenario-unknown-sni.yaml.tftpl", {
-      sni_allowlist = var.sni_allowlist
-    }) },
+    { path = "/etc/edge/crowdsec/scenarios/edge-unknown-sni.yaml", mode = "0644", contents = file("${path.module}/files/crowdsec-scenario-unknown-sni.yaml") },
     # The key's fingerprint is in the bouncer name: the container never re-keys an existing
     # bouncer, and CrowdSec's database outlives reprovisions.
-    { path = "/etc/edge/crowdsec/crowdsec.env", mode = "0600", contents = "BOUNCER_KEY_mirror_${substr(sha256(random_password.mirror_key.result), 0, 8)}=${random_password.mirror_key.result}\nCOLLECTIONS=crowdsecurity/haproxy\nCUSTOM_HOSTNAME=${var.hostname}\nLOCAL_API_URL=http://127.0.0.1:8080\n" },
+    { path = "/etc/edge/crowdsec/crowdsec.env", mode = "0600", contents = "BOUNCER_KEY_mirror_${substr(sha256(random_password.mirror_key.result), 0, 8)}=${random_password.mirror_key.result}\nBOUNCER_KEY_spoa_${substr(sha256(random_password.spoa_key.result), 0, 8)}=${random_password.spoa_key.result}\nCOLLECTIONS=crowdsecurity/haproxy crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules\nCUSTOM_HOSTNAME=${var.hostname}\nLOCAL_API_URL=http://127.0.0.1:8080\n" },
     { path = "/etc/edge/crowdsec/blocklist-mirror.yaml", mode = "0600", contents = templatefile("${path.module}/files/blocklist-mirror.yaml.tftpl", {
       lapi_key    = random_password.mirror_key.result
       trusted_ips = [var.gateway]
@@ -49,6 +52,8 @@ locals {
 
   crowdsec_mounts = {
     "acquis.d/haproxy.yaml"           = "acquis.d/haproxy.yaml"
+    "acquis.d/appsec.yaml"            = "acquis.d/appsec.yaml"
+    "simulation.yaml"                 = "simulation.yaml"
     "config.yaml.local"               = "config.yaml.local"
     "profiles.yaml"                   = "profiles.yaml"
     "parsers/edge-haproxy-sni.yaml"   = "parsers/s01-parse/edge-haproxy-sni.yaml"
@@ -58,8 +63,8 @@ locals {
   containers = {
     haproxy = {
       description = "HAProxy (public entry point)"
-      pre         = []
-      run_args    = "--read-only --cap-drop ALL --security-opt no-new-privileges -v /etc/edge/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"
+      pre         = ["sh /etc/edge/haproxy-certificate.sh"]
+      run_args    = "--read-only --cap-drop ALL --security-opt no-new-privileges -v /etc/edge/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro -v /etc/edge/haproxy/crowdsec.cfg:/usr/local/etc/haproxy/crowdsec.cfg:ro -v /var/lib/edge-haproxy:/certs:ro"
       image       = local.images.haproxy
       command     = ""
     }
@@ -68,6 +73,13 @@ locals {
       pre         = ["mkdir -p /var/lib/crowdsec/data /var/lib/crowdsec/config"]
       run_args    = "--cap-drop ALL --security-opt no-new-privileges --env-file /etc/edge/crowdsec/crowdsec.env -v /var/lib/crowdsec/data:/var/lib/crowdsec/data -v /var/lib/crowdsec/config:/etc/crowdsec${join("", [for src, dst in local.crowdsec_mounts : " -v /etc/edge/crowdsec/${src}:/etc/crowdsec/${dst}:ro"])}"
       image       = local.images.crowdsec
+      command     = ""
+    }
+    crowdsec-spoa = {
+      description = "CrowdSec bouncer and AppSec relay for HAProxy (SPOA)"
+      pre         = []
+      run_args    = "--read-only --cap-drop ALL --security-opt no-new-privileges -v /etc/edge/crowdsec/spoa-bouncer.yaml:/etc/crowdsec/bouncers/crowdsec-spoa-bouncer.yaml:ro"
+      image       = local.images.spoa_bouncer
       command     = ""
     }
     crowdsec-mirror = {
@@ -95,6 +107,11 @@ locals {
 }
 
 resource "random_password" "mirror_key" {
+  length  = 48
+  special = false
+}
+
+resource "random_password" "spoa_key" {
   length  = 48
   special = false
 }

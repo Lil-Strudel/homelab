@@ -73,9 +73,15 @@ variable "acme" {
   sensitive = true
 }
 
-variable "sni_allowlist" {
-  description = "TLS hostnames the edge serves. A connection naming any other host, or none, is dropped and its source banned."
-  type        = list(string)
-  default     = []
-  sensitive   = true
+variable "public_services" {
+  description = "Services HAProxy publishes, keyed by a short name: the public hostname (also the TLS allowlist), the internal name and address it proxies to, paths it silently drops, and login paths it rate-limits. A connection naming any other host, or none, is dropped and its source banned."
+  type = map(object({
+    public_name   = string
+    internal_name = string
+    address       = string
+    deny_paths    = list(string)
+    login_paths   = list(string)
+  }))
+  default   = {}
+  sensitive = true
 }

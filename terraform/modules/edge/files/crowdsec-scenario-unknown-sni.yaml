@@ -2,7 +2,7 @@ type: trigger
 name: edge/unknown-sni
 description: A connection to the public port whose TLS hostname is not on the allowlist
 filter: >-
-  evt.Meta.log_type == 'haproxy_sni' && evt.Meta.frontend == 'public' && evt.Meta.sni not in ${jsonencode(sni_allowlist)}
+  evt.Meta.log_type == 'haproxy_sni' && evt.Meta.frontend == 'public' && evt.Meta.published_service == '-'
 groupby: evt.Meta.source_ip
 blackhole: 1h
 labels:

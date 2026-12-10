@@ -40,13 +40,13 @@ data:
       - name: internet-traffic
         rules:
           - alert: InternetConnection
-            expr: 'sum by (source, sni) (count_over_time({job="edge", container="haproxy"} |~ " public sni=" | regexp `^(?P<source>[0-9.]+):[0-9]+ public sni="(?P<sni>[^"]*)"` | source !~ `10\..*` [5m])) > 0'
+            expr: 'sum by (source, sni, service) (count_over_time({job="edge", container="haproxy"} |~ " public sni=" | regexp `^(?P<source>[0-9.]+):[0-9]+ public sni="(?P<sni>[^"]*)"(?: service=(?P<service>\S+))?` | source !~ `10\..*` [5m])) > 0'
             labels:
               severity: info
               notify: traffic
             annotations:
               summary: '{{ $labels.source }} reached the edge'
-              description: '{{ $value }} connection(s) to HAProxy in 5 minutes, TLS hostname {{ if $labels.sni }}`{{ $labels.sni }}`{{ else }}none{{ end }}.'
+              description: '{{ $value }} connection(s) in 5 minutes, {{ if and $labels.service (ne $labels.service "-") }}to {{ $labels.service }}{{ else }}dropped for TLS hostname {{ if $labels.sni }}`{{ $labels.sni }}`{{ else }}none{{ end }}{{ end }}.'
           - alert: InternetBlocked
             expr: 'sum by (source, reason) (count_over_time({job="routeros"} |~ "public-blocked-[a-z]+ (prerouting|forward):" | regexp `public-blocked-(?P<reason>[a-z]+) .*proto TCP[^,]*, (?P<source>[0-9.]+):[0-9]+->` [5m])) > 0'
             labels:

@@ -3,7 +3,7 @@ description: Connections logged by the edge's HAProxy sni log-profile
 filter: "evt.Parsed.program == 'haproxy'"
 onsuccess: next_stage
 grok:
-  pattern: '^(?:%{SYSLOGTIMESTAMP} +(?:%{SYSLOGHOST} +)?haproxy\[%{POSINT}\]: )?%{IP:source_ip}:%{INT:source_port} %{NOTSPACE:frontend} sni="%{DATA:sni}" bytes_in=%{INT:bytes_in} duration_ms=%{INT:duration_ms} state=%{NOTSPACE:termination_state}$'
+  pattern: '^(?:%{SYSLOGTIMESTAMP} +(?:%{SYSLOGHOST} +)?haproxy\[%{POSINT}\]: )?%{IP:source_ip}:%{INT:source_port} %{NOTSPACE:frontend} sni="%{DATA:sni}" service=%{NOTSPACE:published_service} bytes_in=%{INT:bytes_in} duration_ms=%{INT:duration_ms} state=%{NOTSPACE:termination_state}$'
   apply_on: message
 statics:
   - meta: log_type
@@ -16,3 +16,5 @@ statics:
     expression: evt.Parsed.frontend
   - meta: sni
     expression: evt.Parsed.sni
+  - meta: published_service
+    expression: evt.Parsed.published_service

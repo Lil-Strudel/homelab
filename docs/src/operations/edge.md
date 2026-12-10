@@ -29,15 +29,16 @@ the journal. Images are pinned in `modules/edge/images.tf`.
 
 | Unit | Listens | Role |
 | --- | --- | --- |
-| `haproxy` | `8443` (public), `8405` (metrics) | The public entry point. The router forwards WAN `443` here. Today it drops every connection silently after logging its SNI |
-| `crowdsec` | `8080` (local API, closed by the firewall), `6060` (metrics) | Engine and local API; reads HAProxy's log over syslog on `127.0.0.1:4242` and pulls the community blocklist |
+| `haproxy` | `8443` (public), `8405` (metrics) | The public entry point. The router forwards WAN `443` here. Terminates TLS for the published hostnames and proxies to the cluster; drops everything else silently |
+| `crowdsec` | `127.0.0.1:8080` (local API), `127.0.0.1:7422` (AppSec), `6060` (metrics) | Engine, local API and AppSec; reads HAProxy's logs over syslog on `127.0.0.1:4242` and pulls the community blocklist |
+| `crowdsec-spoa` | `127.0.0.1:9000` | CrowdSec's bouncer for HAProxy: answers, for every request, whether its source is banned, and relays the request to AppSec |
 | `crowdsec-mirror` | `41412` (router only) | Serves CrowdSec's decisions as plain text for the router's hourly refresh |
 | `node-exporter` | `9100` | Host metrics |
 | `alloy` | — | Ships the journal to `alloy-dmz.lilstrudel.io`, the cluster's push-only log relay |
 | `lego.timer` | — | Daily renewal of the `*.lilstrudel.com` certificate into `/var/lib/lego` |
 
 Every container but node-exporter runs with every capability dropped and
-`no-new-privileges`; HAProxy, the mirror and Alloy also get a read-only root. CrowdSec keeps
+`no-new-privileges`; HAProxy, the SPOA bouncer, the mirror and Alloy also get a read-only root. CrowdSec keeps
 a writable one because its hub upgrade rewrites data files that the image links in from its
 own filesystem, and fails on every start without it. That matters because CrowdSec and Alloy
 read text an attacker chooses: the TLS hostname in HAProxy's log line. HAProxy's
@@ -47,6 +48,43 @@ read text an attacker chooses: the TLS hostname in HAProxy's log line. HAProxy's
 The cluster scrapes the three metrics ports (`VMScrapeConfig` `edge`), and the edge's logs
 land in Loki as `{job="edge"}`, labelled by `unit` and `container`.
 
+### The request path
+
+HAProxy handles a connection in two stages, both in one process:
+
+1. **`frontend public`** (TCP) reads the TLS ClientHello. If its SNI is one of the
+   published hostnames, it hands the connection to stage 2 over an abstract socket with
+   PROXY protocol, so the client's address survives. Anything else is dropped with
+   `silent-drop`: no handshake, no certificate, no bytes.
+2. **`frontend https`** terminates TLS with the wildcard certificate (HTTP/2 and 1.1), and
+   for each request, in order:
+   - drops it silently unless `Host` is a published hostname. `Host` may name the other
+     service than the SNI did, because browsers reuse one HTTP/2 connection for every
+     name a certificate covers;
+   - answers `429` above 600 requests in 10 seconds from one address, or above 10 login
+     attempts a minute (each service's `login_paths`);
+   - drops each service's `deny_paths` silently;
+   - asks the bouncer, which answers from CrowdSec's decisions and passes the request to
+     AppSec, and answers `403` to a ban;
+   - proxies to the service's internal name and address over a fresh TLS connection,
+     verifying the cluster's certificate and setting `Host` to the internal name.
+
+The connection log names the matched service (`service=kavita`) and records the SNI only
+when nothing matched, so the public hostnames stay out of Loki and the Discord traffic
+alerts. The request log follows HAProxy's standard HTTP format, which CrowdSec's HAProxy
+parser reads, with the request line rebuilt from masked parts: the key segment of
+`/api/opds/` and `/api/koreader/` paths, and any `apiKey` or `token` query value, become
+`redacted`.
+
+### Publishing a service
+
+A service is published by giving it `expose` in `local.services` (`terraform/main.tf`):
+the SOPS key of its hostname, the paths to drop and the login paths to rate-limit. That one
+declaration generates the HAProxy frontend rules and backend, the TLS hostname check and
+the router pinhole to the service's address. The hostname is
+`<public_hostname_<service>>.lilstrudel.com`; send it to the people who use the service,
+never anywhere public.
+
 ### CrowdSec's scenario and bans
 
 HAProxy sends CrowdSec the same `sni` log line it writes to the journal, with
@@ -54,9 +92,9 @@ HAProxy sends CrowdSec the same `sni` log line it writes to the journal, with
 takes `haproxy[8]:` for the host and the first octet of the client address for the program
 tag, and nothing parses. A local parser, `edge/haproxy-sni`, reads the line, syslog header
 and all, and one local scenario, `edge/unknown-sni`, triggers on the
-first connection to the public frontend whose hostname is not in the module's
-`sni_allowlist` — including no hostname at all, which is how scanners connect by IP. The
-allowlist is empty until a service is exposed, so today every connection is a ban.
+first connection to the public frontend that matched no published service, which
+includes a connection with no hostname at all, the way scanners connect by IP. It reads
+the `service=` field HAProxy writes, so it needs no copy of the hostnames.
 
 `profiles.yaml` sets the length: 1 hour for an address's first ban, then four times as long
 for each earlier ban still in CrowdSec's database (4 h, 16 h, 64 h), capped at 7 days.
@@ -69,8 +107,25 @@ address banned at the router for the next hour. Lift it with
 `docker exec crowdsec cscli decisions delete --ip <address>`, then wait for the next hourly
 pull, or run it now (see below).
 
-The local API listens on `127.0.0.1:8080` only (`config.yaml.local`); the mirror and
-`cscli` are the only clients.
+The HTTP scenarios from `crowdsecurity/haproxy` read the request log. Two of them,
+`http-crawl-non_statics` and `http-probing`, run in simulation (`simulation.yaml`): a
+reader paging through a comic in Kavita, or a library page loading every cover, looks like
+crawling, and missing covers look like probing. Their alerts are recorded, with no ban.
+Watch `cscli alerts list` for them against real use before enforcing either.
+
+AppSec runs `crowdsecurity/appsec-default` with the virtual-patching and generic rule
+collections: it blocks requests that match a known CVE exploit or a handful of generic
+attacks, and is not a general-purpose WAF. A request it blocks gets a `403`, and repeated
+blocks ban the source like any other scenario.
+
+The bouncer is pinned to `v0.3.1`: `v0.4.0` was released, but its image never reached
+Docker Hub. Its SPOE messages (`haproxy-spoe-crowdsec.cfg`) send AppSec `pathq` where the
+upstream example sends `url`. Over HTTP/2, `url` is the absolute form,
+`https://host/path`, and AppSec rejects every such request as a malformed URI, which with
+a ban remediation blocks the whole site.
+
+The local API listens on `127.0.0.1:8080` only (`config.yaml.local`); the mirror, the
+SPOA bouncer and `cscli` are its only clients.
 
 The wildcard certificate's expiry is published as `edge_certificate_not_after_seconds` by
 `certificate-metric.sh`, which `lego.service` runs after every attempt, through
@@ -86,6 +141,11 @@ bouncer left over from an old key can be removed with `docker exec crowdsec cscl
 delete <name>`.
 
 ### The certificate
+
+HAProxy reads the certificate from `/var/lib/edge-haproxy/wildcard.pem`, a copy of lego's
+owned by HAProxy's user, since HAProxy runs with no capabilities and lego's copy is
+`root`-only. `haproxy-certificate.sh` makes the copy before HAProxy starts, and again
+after each lego run, restarting HAProxy when the certificate changed.
 
 lego uses the `homelab-edge-acme` IAM user, which can only write `_acme-challenge` TXT records
 in the public zone. Its propagation check asks Route53 directly

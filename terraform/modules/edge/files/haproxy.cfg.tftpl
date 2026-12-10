@@ -1,0 +1,100 @@
+global
+    log-send-hostname edge
+    log stdout format raw local0
+    log 127.0.0.1:4242 local0
+    maxconn 2000
+    ssl-default-bind-options ssl-min-ver TLSv1.2
+
+defaults
+    log global
+    timeout connect 5s
+    timeout client 30s
+    timeout server 30s
+    timeout http-request 10s
+    timeout http-keep-alive 30s
+    timeout tunnel 1h
+
+frontend public
+    mode tcp
+    bind :8443
+    log-format "%ci:%cp %ft sni=%%{+Q}[capture.req.hdr(0)] service=%[var(sess.service)] bytes_in=%U duration_ms=%Tt state=%ts"
+    tcp-request inspect-delay 5s
+%{ for name, s in services ~}
+    tcp-request content set-var(sess.service) str(${name}) if { req.ssl_sni,lower -m str ${s.public_name} }
+%{ endfor ~}
+    tcp-request content accept if { var(sess.service) -m found }
+    tcp-request content capture req.ssl_sni len 253
+    tcp-request content silent-drop
+    default_backend tls-termination
+
+backend tls-termination
+    mode tcp
+    server https abns@https send-proxy-v2
+
+frontend https
+    mode http
+    bind abns@https accept-proxy ssl crt /certs/wildcard.pem alpn h2,http/1.1
+    log-format "%ci:%cp [%tr] %ft %b/%s %TR/%Tw/%Tc/%Tr/%Ta %ST %B %CC %CS %tsc %ac/%fc/%bc/%sc/%rc %sq/%bq \"%HM %[var(txn.log_uri)] %HV\""
+    option http-buffer-request
+    option forwardfor
+    unique-id-format %[uuid()]
+    filter spoe engine crowdsec config /usr/local/etc/haproxy/crowdsec.cfg
+
+    http-request set-var(txn.log_uri) path,regsub(^/api/opds/[^/]+,/api/opds/redacted),regsub(^/api/koreader/[^/]+,/api/koreader/redacted)
+    http-request set-var(txn.log_query) query,regsub(apikey=[^&]*,apiKey=redacted,gi),regsub(token=[^&]*,token=redacted,gi) if { query -m found }
+    http-request set-var(txn.log_uri) var(txn.log_uri),concat(?,txn.log_query,) if { query -m found }
+    http-request set-var(txn.host) req.hdr(host),field(1,:),lower
+
+%{ for name, s in services ~}
+    acl host_${name} var(txn.host) -m str ${s.public_name}
+%{ endfor ~}
+    http-request silent-drop unless ${length(services) > 0 ? join(" || ", [for name in keys(services) : "host_${name}"]) : "FALSE"}
+
+    http-request track-sc0 src table rate_requests
+    http-request deny deny_status 429 if { sc_http_req_rate(0) gt 600 }
+%{ for name, s in services ~}
+%{ if length(s.deny_paths) > 0 ~}
+    http-request silent-drop if host_${name} { path_beg ${join(" ", s.deny_paths)} }
+%{ endif ~}
+%{ if length(s.login_paths) > 0 ~}
+    http-request track-sc1 src table rate_logins if host_${name} METH_POST { path ${join(" ", s.login_paths)} }
+%{ endif ~}
+%{ endfor ~}
+    http-request deny deny_status 429 if { sc_http_req_rate(1) gt 10 }
+
+    acl body_within_limit req.body_size -m int le 8192
+    http-request send-spoe-group crowdsec crowdsec-http-body if body_within_limit || !{ req.body_size -m found }
+    http-request send-spoe-group crowdsec crowdsec-http-no-body if !body_within_limit { req.body_size -m found }
+    http-request deny deny_status 403 if { var(txn.crowdsec.remediation) -m str ban captcha }
+
+    http-request del-header X-Real-IP
+    http-request set-header X-Forwarded-Proto https
+    http-response set-header Strict-Transport-Security "max-age=31536000"
+%{ for name, s in services ~}
+    use_backend ${name} if host_${name}
+%{ endfor ~}
+
+backend rate_requests
+    stick-table type ipv6 size 100k expire 1m store http_req_rate(10s)
+
+backend rate_logins
+    stick-table type ipv6 size 10k expire 15m store http_req_rate(1m)
+
+backend crowdsec-spoa
+    mode spop
+    timeout connect 2s
+    timeout server 60s
+    server spoa 127.0.0.1:9000
+%{ for name, s in services ~}
+
+backend ${name}
+    mode http
+    http-request set-header Host ${s.internal_name}
+    server ${name} ${s.address}:443 ssl verify required ca-file @system-ca sni str(${s.internal_name}) verifyhost ${s.internal_name} alpn http/1.1
+%{ endfor ~}
+
+frontend metrics
+    mode http
+    bind :8405
+    http-request use-service prometheus-exporter if { path /metrics }
+    http-request return status 404

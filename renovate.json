@@ -342,6 +342,20 @@
         "/docs/src/reference/versions\\.md$/"
       ],
       "matchStrings": [
+        "docker\\.io/crowdsecurity/spoa-bouncer:(?<currentValue>[0-9a-z.-]+)\"",
+        "CrowdSec SPOA bouncer \\(edge\\) \\| `(?<currentValue>[0-9a-z.-]+)`"
+      ],
+      "depNameTemplate": "crowdsecurity/spoa-bouncer",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/terraform/modules/edge/images\\.tf$/",
+        "/docs/src/reference/versions\\.md$/"
+      ],
+      "matchStrings": [
         "docker\\.io/goacme/lego:(?<currentValue>[0-9a-z.-]+)\"",
         "lego \\(edge\\) \\| `(?<currentValue>[0-9a-z.-]+)`"
       ],
@@ -514,7 +528,7 @@
       "rangeStrategy": "bump"
         },
     {
-      "matchPackageNames": ["crowdsecurity/crowdsec", "crowdsecurity/blocklist-mirror"],
+      "matchPackageNames": ["crowdsecurity/crowdsec", "crowdsecurity/blocklist-mirror", "crowdsecurity/spoa-bouncer"],
       "groupName": "crowdsec"
     },
     {
