@@ -533,6 +533,12 @@
       "dependencyDashboardApproval": true
     },
     {
+      "description": "Private trackers allow only the qBittorrent versions they list, and unlisted releases are not automatically allowed. Check every tracker's client list before approving, digest updates included. See docs/src/decisions/private-trackers.md.",
+      "matchPackageNames": ["ghcr.io/home-operations/qbittorrent"],
+      "allowedVersions": "/^5\\.3\\./",
+      "dependencyDashboardApproval": true
+    },
+    {
       "description": "Streusel is built from its own repo; a release should reach a PR here right away rather than on Monday.",
       "matchPackageNames": ["ghcr.io/lil-strudel/streusel"],
       "schedule": ["at any time"]
