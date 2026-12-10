@@ -254,10 +254,10 @@ Every server is public; every player is in the US.
 - **mc-router is already the right tool.** It routes on the handshake hostname and forwards
   bytes, so it is indifferent to modpacks — a modpack already runs behind it on the LAN.
   Velocity is not involved.
-- **A second, standalone mc-router on the edge** with a static `--routes-config` and **no
+- **A second, standalone mc-router on the edge** with static `--mapping`s and **no
   default route**: a connection by IP or with an unknown hostname is rejected in the DMZ
-  before it reaches the cluster. It adds `--clients-to-deny`, a connection rate limit, and a
-  log file CrowdSec parses. It forwards to the cluster's mc-router with PROXY protocol v2.
+  before it reaches the cluster. It adds a connection rate limit and reports every
+  connection to CrowdSec. It forwards to the cluster's mc-router with PROXY protocol v2.
 - **The cluster mc-router changes additively.** `--dynamic-proxy-protocol` with
   `--trusted-proxies` set to the edge's `/32` accepts headers from the edge and plain
   connections from the LAN; LAN behaviour is unchanged, its default route included.
@@ -268,10 +268,16 @@ Every server is public; every player is in the US.
 - **Every server declares its PROXY protocol override.** In dynamic mode, mc-router
   forwards a received header to the backend — so without an override, a public player's
   connection to a server that does not speak PROXY protocol would fail while LAN players
-  connected fine. The per-route override makes it deterministic: `true` for Paper (with its
-  own `proxy-protocol` on), where mc-router then sends a header for LAN connections too and
-  the server sees real addresses everywhere; `false` for a modpack without a PROXY protocol
-  mod, which never gets one.
+  connected fine. The per-route override makes it deterministic. It is `false` everywhere,
+  Paper included: with Paper's `proxy-protocol` on, every connection must carry a header,
+  and the `mc-health` probes and `mc-monitor` sidecar connect directly without one. The
+  cluster's mc-router still logs each player's real address.
+- **The SRV target is the published name itself.** The Java client puts the SRV record's
+  target in its handshake, not the name the player typed, so a target of
+  `vpn.lilstrudel.io` would reach the edge naming a host it does not route.
+- **CrowdSec hears from the edge mc-router over a webhook**, not a log file: its
+  connection notifications arrive at CrowdSec's `http` datasource, which needs no access to
+  the journal.
 - **Only whitelisted players can wake a server**: `--auto-scale-allow-deny` with the same
   UUIDs as the whitelist. Without it, anyone who learns a hostname can wake every modpack
   and exhaust node memory.
@@ -378,7 +384,8 @@ HAProxy before anything is written.
    [Edge Host → The request path](../operations/edge.md#the-request-path).
 5. **Per-service gates** (later milestone), or single sign-on in front of both.
 6. **Minecraft.** Edge mc-router, the cluster-side flags and annotations, the wake allowlist,
-   the SRV records, the second dst-nat.
+   the SRV records, the second dst-nat. Built, for `survival` at `mc.lilstrudel.com`; see
+   [Minecraft → Playing from the internet](../operations/minecraft.md#playing-from-the-internet).
 7. **Egress.** Turn the logged edge egress into an allowlist. Done ahead of step 4, while the
    logged set was small: CrowdSec, Flatcar updates, ACME, Route53 and Docker Hub.
 8. **Docs.** An operations runbook (adding a person, exposing a service), and updates to
@@ -391,8 +398,6 @@ HAProxy before anything is written.
   unprovision the admin-control-mode AMT stack, then re-run `rpc amtinfo`. If it survives,
   the anti-spoofing containment stands as the answer. Re-check the BIOS settings afterwards
   either way.
-- mc-router: that the address it puts in a generated header (override `true`) is the
-  client's from the edge's PROXY header, not the edge's own.
 - Kavita's KOReader sync endpoint: users have reported `400` and `404` responses from it.
 - The CrowdSec SPOA bouncer is still labelled beta. HAProxy sends AppSec request bodies up
   to 8 KB (its default buffer); larger bodies are checked without them.

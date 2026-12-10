@@ -166,7 +166,7 @@ Trusted — is reachable only from Management and `wg-management`.
 | Guest (20) | ✅ | — | fully isolated (also wants AP client isolation) |
 | Security (30) | ❌ | — | fully isolated |
 | IoT (40) | ✅ | — | isolated from every other VLAN; devices on `Strudel-IoT` need the cloud to register |
-| DMZ (50) | allowlist | the log relay `10.69.65.46:443`, and `443` on each exposed service's address | the edge host; one pinhole per destination it needs (`dmz_pinholes`, the exposed services' generated from `expose`). Internet only to the hostnames in `dmz_egress`; anything else is logged (`dmz-egress-denied`) and dropped — see [Edge Host → Egress](../operations/edge.md#egress) |
+| DMZ (50) | allowlist | the log relay `10.69.65.46:443`, `443` on each exposed service's address, and the cluster's mc-router `10.69.65.30:25565` | the edge host; one pinhole per destination it needs (`dmz_pinholes`, the exposed services' generated from `expose`). Internet only to the hostnames in `dmz_egress`; anything else is logged (`dmz-egress-denied`) and dropped — see [Edge Host → Egress](../operations/edge.md#egress) |
 | Trusted (60) | ✅ | SNMP to the UPS cards | cluster nodes; pods reach services in-cluster, never through the router |
 | Management (100) | ✅ | everything | the admin plane |
 | `wg-home` | ✅ | Home, `10.69.65.0/24` | user plane; no Trusted, no Management, no router admin |
@@ -251,7 +251,8 @@ accepted, then anything arriving on `DMZ_VLAN` not sourced from `10.69.50.0/24` 
 `rp_filter` is loose, so the default route would otherwise make any source look valid —
 and the edge host's NIC carries an Intel AMT stack on a foreign address.
 
-The **public ports** (only `443` today, forwarded to the edge host's `8443` while
+The **public ports** (`443` and Minecraft's `30565`, forwarded to the edge host's `8443`
+and `25565` while
 `public_ingress_ip` is set) get their own filter at the end of the chain: drop sources in
 either CrowdSec list, accept sources in either US list, drop the rest. It matches the WAN
 interface and those ports only — the WireGuard ports stay open from anywhere. In the forward

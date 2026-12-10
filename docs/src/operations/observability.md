@@ -144,7 +144,7 @@ resolve message, repeated daily while the address keeps coming back.
 | --- | --- |
 | `VMRule` `edge` (`platform/configs/observability/edge-alerts.yaml`) | a scrape target down; the wildcard certificate under 21 days, or its metric missing; the community blocklist under 5,000 entries; local bans over 500; over 10 public connections a second; the clock unsynced; the root filesystem over 90% |
 | `loki-rules` | the router's CrowdSec list not loaded for 2 hours; a failed geo-list refresh; DMZ egress denied by the allowlist; no edge logs for 30 minutes |
-| `loki-rules`, traffic | every internet connection that reaches HAProxy (`InternetConnection`, with the service it reached, or the TLS hostname it was dropped for), and every address the router drops on the public port (`InternetBlocked`, with the reason: `geo`, `crowdsec` or `connlimit`, from the drop rules' `public-blocked-*` log prefixes) |
+| `loki-rules`, traffic | every internet connection that reaches HAProxy (`InternetConnection`, with the service it reached, or the TLS hostname it was dropped for), and every connection to the Minecraft port (`MinecraftConnection`) and each Minecraft login attempt with the player's name (`MinecraftLogin`), and every address the router drops on a public port (`InternetBlocked`, with the reason: `geo`, `crowdsec` or `connlimit`, from the drop rules' `public-blocked-*` log prefixes) |
 
 Thresholds for bans and connection rates are first guesses, to be tuned against what the
 public port actually sees.

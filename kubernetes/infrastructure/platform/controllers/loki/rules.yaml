@@ -55,3 +55,19 @@ data:
             annotations:
               summary: '{{ $labels.source }} blocked at the router'
               description: '{{ $value }} packet(s) to the public port in 5 minutes, dropped because {{ if eq $labels.reason "geo" }}the address is outside the US{{ else if eq $labels.reason "crowdsec" }}CrowdSec has banned it{{ else }}it held too many connections{{ end }}.'
+          - alert: MinecraftConnection
+            expr: 'sum by (source) (count_over_time({job="edge"} |= "minecraft-connect " | regexp `SRC=(?P<source>[0-9.]+) ` | source !~ `10\..*` [5m])) > 0'
+            labels:
+              severity: info
+              notify: traffic
+            annotations:
+              summary: '{{ $labels.source }} reached the edge'
+              description: '{{ $value }} connection(s) to the Minecraft port in 5 minutes.'
+          - alert: MinecraftLogin
+            expr: 'sum by (source, player) (count_over_time({job="edge", container="mc-router"} |= "Player attempted to login" | regexp `client="?(?P<source>[0-9.]+):[0-9]+"?.* player="?(?P<player>[^/"]+)/` | source !~ `10\..*` [5m])) > 0'
+            labels:
+              severity: info
+              notify: traffic
+            annotations:
+              summary: '{{ $labels.source }} reached the edge'
+              description: 'Minecraft player `{{ $labels.player }}` tried to log in.'

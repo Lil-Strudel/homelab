@@ -32,6 +32,7 @@ the journal. Images are pinned in `modules/edge/images.tf`.
 | `haproxy` | `8443` (public), `8405` (metrics) | The public entry point. The router forwards WAN `443` here. Terminates TLS for the published hostnames and proxies to the cluster; drops everything else silently |
 | `crowdsec` | `127.0.0.1:8080` (local API), `127.0.0.1:7422` (AppSec), `6060` (metrics) | Engine, local API and AppSec; reads HAProxy's logs over syslog on `127.0.0.1:4242` and pulls the community blocklist |
 | `crowdsec-spoa` | `127.0.0.1:9000` | CrowdSec's bouncer for HAProxy: answers, for every request, whether its source is banned, and relays the request to AppSec |
+| `mc-router` | `25565` (public) | The public Minecraft entry point. The router forwards WAN `30565` here. Routes only the published Minecraft hostnames to the cluster's mc-router |
 | `crowdsec-mirror` | `41412` (router only) | Serves CrowdSec's decisions as plain text for the router's hourly refresh |
 | `node-exporter` | `9100` | Host metrics |
 | `alloy` | — | Ships the journal to `alloy-dmz.lilstrudel.io`, the cluster's push-only log relay |
@@ -76,6 +77,26 @@ AppSec blocks quotes the `Host` header, and CrowdSec logs those blocks itself wi
 parser reads, with the request line rebuilt from masked parts: the key segment of
 `/api/opds/` and `/api/koreader/` paths, and any `apiKey` or `token` query value, become
 `redacted`.
+
+### Minecraft
+
+A second public entry point, beside HAProxy: a standalone mc-router with static
+`--mapping`s and no default route. A handshake naming a published hostname is forwarded to
+the cluster's mc-router at `10.69.65.30:25565` with a PROXY header carrying the player's
+address; anything else, including a connection by IP, is closed. Its global
+`--connection-rate-limit` is 5 a second.
+
+mc-router posts every connection to CrowdSec as JSON (`--webhook-url`, received by
+CrowdSec's `http` datasource on `127.0.0.1:4243` with a shared header token). The local
+parser `edge/mc-router` reads it, and `edge/unknown-minecraft-host` bans on the first
+connection whose handshake matched nothing, with the same blackhole and escalating bans as
+the unknown-SNI scenario. A webhook rather than a log file, because the containers log to
+the journal, which CrowdSec cannot read.
+
+mc-router logs connections only at debug level, so the host firewall logs each new
+connection to the port (prefix `minecraft-connect`, at most 20 a second) for Loki and the
+traffic alerts. The published hostnames and the cluster side are in
+[Minecraft → Playing from the internet](./minecraft.md#playing-from-the-internet).
 
 ### Publishing a service
 

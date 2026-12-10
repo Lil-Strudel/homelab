@@ -14,7 +14,11 @@ and how to get a world back.
 | Component | Shape | Role |
 | --- | --- | --- |
 | mc-router | `Deployment`, 2 replicas | The only entry point: `10.69.65.30:25565`. Routes on the handshake hostname and scales servers 0↔1 |
-| `survival` | `StatefulSet` | Paper survival. The **default route** — catches `mc.lilstrudel.io` and anything unmatched |
+| `survival` | `StatefulSet` | Paper survival, at `mc.lilstrudel.io` on the LAN and `mc.lilstrudel.com` from the internet |
+
+There is no default route. mc-router reads `externalServerName` and `defaultServer` in an
+if/else, so a server published under its public name cannot also be the default; a LAN
+client connecting by IP or by an unknown name is turned away.
 
 Every server pod carries three containers: the server itself, an `mc-monitor` sidecar
 exporting player counts to VictoriaMetrics, and an `mc-backup` sidecar pushing restic
@@ -41,8 +45,28 @@ Two consequences worth knowing:
   14 minutes; later wakes are about a minute. Each Service carries
   `mc-router.itzg.me/autoScaleWaitTimeout` sized for its own cold start; the default is 60
   seconds, which a modpack will never meet.
-- **Servers see mc-router's pod IP, not the player's.** Fine while this is LAN-only behind a
-  whitelist; it would need the PROXY protocol before publishing.
+- **Servers see mc-router's pod IP, not the player's.** mc-router itself knows the real
+  address, including for internet players (the edge sends it in a PROXY header, accepted
+  from `10.69.50.10` only, `--dynamic-proxy-protocol`), and logs it with each login.
+  Servers get plain connections (`mc-router.itzg.me/proxyProtocol: "false"`), because the
+  `mc-health` probes and the `mc-monitor` sidecar connect to the server directly and could
+  not send the header Paper would then demand.
+
+## Playing from the internet
+
+`survival` is published as `mc.lilstrudel.com`. Players type only that name: an SRV record
+points it at WAN port `30565`, where the router's US and CrowdSec filters apply as on `443`,
+and the edge host's own mc-router forwards it to the cluster's. Everything about the edge
+side is in [Edge Host → Minecraft](./edge.md#minecraft).
+
+Online mode and the whitelist are the authentication. On top of that, mc-router's
+`--auto-scale-allow-deny` (`router/config/allow-deny.json`) lets only listed players wake
+a sleeping server, so a stranger who knows the name cannot spin up every world.
+
+To publish another server, add its public name to `local.minecraft.hostnames` in
+`terraform/main.tf` (which makes the edge route it and creates its SRV record) **and** to
+its Service's `mc-router.itzg.me/externalServerName`, since the cluster's mc-router sees
+the handshake exactly as the player sent it.
 
 ## Fleet capacity
 
@@ -94,7 +118,8 @@ WHITELIST=<uuid>,<uuid>
 OPS=<uuid>
 ```
 
-Append the new UUID and commit. Use **UUIDs, not usernames** — a username list makes the server
+Append the new UUID, add it to `router/config/allow-deny.json` too (or the player can join
+an awake server but never wake a sleeping one), and commit. Use **UUIDs, not usernames** — a username list makes the server
 resolve names against Mojang on every start, which the egress policy does not allow.
 
 The file is a `configMapGenerator` input, so its content hash is part of every server's pod

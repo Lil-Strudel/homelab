@@ -17,7 +17,9 @@ truth — the `services` map in `terraform/main.tf`:
   no other CA can issue for it and no mail claiming to be from it is delivered. `www`
   carries a `v=spf1 -all` record too, and that is what keeps it out of the wildcard: a name
   with any record of its own has no address unless it is given one, so a visitor who guesses
-  `www` never reaches the edge, where an unknown hostname is banned.
+  `www` never reaches the edge, where an unknown hostname is banned. Each public Minecraft
+  name has an SRV record (`aws_route53_record.minecraft_srv`) pointing at itself on WAN port
+  `30565`.
 
 The internal side only works if clients actually ask the router, so DHCP hands out the
 VLAN's gateway as the **sole** DNS server. A public resolver offered as a fallback gets used
