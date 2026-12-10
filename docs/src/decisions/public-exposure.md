@@ -80,7 +80,8 @@ out of reach for guessing: every wrong guess is an unknown SNI, banned on the fi
 connection. The names are generated once and live in SOPS (`terraform/secrets.sops.yaml`,
 `public_hostname_<service>`); they are rendered into the edge's HAProxy config at plan
 time, and nowhere else: HAProxy logs which service a connection matched, not its hostname,
-so the names stay out of Loki and alerts. Minecraft is the exception — see its section.
+so the names stay out of Loki and alerts. Minecraft's name is secret too, with one
+difference — see its section.
 
 ## The edge host
 
@@ -285,10 +286,15 @@ Every server is public; every player is in the US.
   hostname.
 - Online mode and the UUID whitelist remain the actual authentication.
 
-Minecraft hostnames are **not** secret: they sit in Service annotations and SRV records,
-neither of which SOPS can encrypt. That costs little — there is no certificate to land them
-in CT, scanners connecting by IP still hit the edge's hostname allowlist, and nothing about
-Minecraft's security rests on the name.
+Minecraft hostnames are secret, like the HTTP ones (`public_hostname_minecraft`). A
+public name would let anyone reach the handshake stage, where they cannot log in or wake a
+server but can hold the edge's shared connection rate limit and lock players out; a secret
+one gets them banned on the first wrong guess. The cluster's mc-router needs the name in the
+server's `externalServerName` annotation, which SOPS cannot encrypt, so Flux substitutes it
+at apply time (`${MINECRAFT_PUBLIC_HOST}`, from the SOPS Secret `minecraft-substitutions`
+in `flux-system`; the root Kustomization decrypts for this). Unlike the HTTP names, it does
+reach Loki: both mc-routers log their routes and each login's server address at info level,
+and offer no way to quiet only those lines.
 
 ## CrowdSec and the router, in tandem
 
@@ -384,7 +390,7 @@ HAProxy before anything is written.
    [Edge Host → The request path](../operations/edge.md#the-request-path).
 5. **Per-service gates** (later milestone), or single sign-on in front of both.
 6. **Minecraft.** Edge mc-router, the cluster-side flags and annotations, the wake allowlist,
-   the SRV records, the second dst-nat. Built, for `survival` at `mc.lilstrudel.com`; see
+   the SRV records, the second dst-nat. Built, for `survival`; see
    [Minecraft → Playing from the internet](../operations/minecraft.md#playing-from-the-internet).
 7. **Egress.** Turn the logged edge egress into an allowlist. Done ahead of step 4, while the
    logged set was small: CrowdSec, Flatcar updates, ACME, Route53 and Docker Hub.

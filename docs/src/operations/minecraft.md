@@ -14,7 +14,7 @@ and how to get a world back.
 | Component | Shape | Role |
 | --- | --- | --- |
 | mc-router | `Deployment`, 2 replicas | The only entry point: `10.69.65.30:25565`. Routes on the handshake hostname and scales servers 0↔1 |
-| `survival` | `StatefulSet` | Paper survival, at `mc.lilstrudel.io` on the LAN and `mc.lilstrudel.com` from the internet |
+| `survival` | `StatefulSet` | Paper survival, at `mc.lilstrudel.io` on the LAN and its secret public name from the internet |
 
 There is no default route. mc-router reads `externalServerName` and `defaultServer` in an
 if/else, so a server published under its public name cannot also be the default; a LAN
@@ -54,7 +54,9 @@ Two consequences worth knowing:
 
 ## Playing from the internet
 
-`survival` is published as `mc.lilstrudel.com`. Players type only that name: an SRV record
+`survival` is published as `<public_hostname_minecraft>.lilstrudel.com` (the name is in
+`terraform/secrets.sops.yaml`; send it to players, never anywhere public). Players type only
+that name: an SRV record
 points it at WAN port `30565`, where the router's US and CrowdSec filters apply as on `443`,
 and the edge host's own mc-router forwards it to the cluster's. Everything about the edge
 side is in [Edge Host → Minecraft](./edge.md#minecraft).
@@ -63,10 +65,12 @@ Online mode and the whitelist are the authentication. On top of that, mc-router'
 `--auto-scale-allow-deny` (`router/config/allow-deny.json`) lets only listed players wake
 a sleeping server, so a stranger who knows the name cannot spin up every world.
 
-To publish another server, add its public name to `local.minecraft.hostnames` in
-`terraform/main.tf` (which makes the edge route it and creates its SRV record) **and** to
-its Service's `mc-router.itzg.me/externalServerName`, since the cluster's mc-router sees
-the handshake exactly as the player sent it.
+The name lives in two SOPS files that must agree: `public_hostname_minecraft` in
+`terraform/secrets.sops.yaml`, which makes the edge route it and creates its SRV record, and
+`MINECRAFT_PUBLIC_HOST` in `kubernetes/clusters/main/minecraft-substitutions.sops.yaml`,
+which Flux substitutes into the Service's `mc-router.itzg.me/externalServerName`, since the
+cluster's mc-router sees the handshake exactly as the player sent it. Publishing a second
+server means turning `local.minecraft` into a map and adding a variable per server.
 
 ## Fleet capacity
 

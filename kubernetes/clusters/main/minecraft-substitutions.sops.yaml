@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: minecraft-substitutions
+    namespace: flux-system
+type: Opaque
+stringData:
+    MINECRAFT_PUBLIC_HOST: ENC[AES256_GCM,data:5q0dSug7TU2G+I7IFjYgXU5LOr4DE4zxikw7q+CRpycjokY=,iv:3BlXMcTij5dSKc1QPdaCM1ZB5iLq3AEBsDBmYY16O4E=,tag:gsFkNM7TldRPF8U5pdfBeQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA1d0o1M3dYZHFLTnNWVytQ
+            cjZTUnRhWWd2bGZ3WE5jSUpTWlR3VUF6cXlJCmpMQ2FMMmlQTlJqK3RLVlNUays3
+            U1JWVXlsaERtTDhFM2llZVh4U3J4b00KLS0tIHBQT083czFkb3ZwUm1ha3c2TmlR
+            TXdZRnd1R0xCMlNPS0NqMmZTWUxrYTQK4OKoiyVGU/4yeA4JYMn7z7AnpcigpjRh
+            cXFamocSVji3IvA/OP5U+MRNk1/v63Y/hV82JAIKBb5TFKTSwsFIwA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1dhzh7r7c8u8sqdfrpdupk6r37zyk9m6yha3x37964u72rg4degtqy8pzp5
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBXWjExNXBCNlJMY0xlOEs4
+            bEt4cUpuSVcxSzZTYjRxZitQRkhCaVJvaVRNCi9vbHdTRmZYTmYrSGxqTnh5TUJR
+            TTcrY0g2WXZpMTkvWVhsTkRseGRBajgKLS0tIGMwSHE2NmNnbzI4aUFDdzZqMWVt
+            WW9XTUZ3cGkwYlRKVFdyVThRcmhXdkkKlms1CvAAdgYSq4r9OajPEuR49SZbltHQ
+            qheOr+3OHXEFXpVCc2MkZrQ3flI1uxy0PjzWtzwuXdCBAf7IGvld4w==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age19etvk27ryx8ksye4r2pghvqd3ml2f6aqgrsahn5c2tm5hxq5ha8sj88fwd
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-10T20:04:16Z"
+    mac: ENC[AES256_GCM,data:Cjj6sA9F0pvSI0qQWPCp4MZbphUYkSQGxntew/pGntdzfT42oGBj+lKjauYFKnbIiUsP2KIv8YyM5WAAePPM8LsFfxZhiyw7UsjZeHcz9yvWtpgdPn+bMDWgM3scsY8hx3FeoGfgS3P0ZJfePAVqHloM/hILdFR//uNG71oBDJo=,iv:beoY2jv+2t3by7s8uqiKGN+tN2wc22nDg6ar63kshRw=,tag:GWu596TvN3ZVYIEdE4eDUg==,type:str]
+    version: 3.13.3

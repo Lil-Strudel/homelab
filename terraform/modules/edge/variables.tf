@@ -89,4 +89,5 @@ variable "public_services" {
 variable "minecraft_routes" {
   description = "Public Minecraft hostnames the edge's mc-router accepts, mapped to the backend it forwards them to with PROXY protocol. A handshake naming any other host is rejected and its source banned."
   type        = map(string)
+  sensitive   = true
 }
