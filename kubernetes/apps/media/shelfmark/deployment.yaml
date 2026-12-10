@@ -55,6 +55,12 @@ spec:
               value: "true"
             - name: HARDLINK_TORRENTS_AUDIOBOOK
               value: "true"
+            - name: PROWLARR_TORRENT_ACTION
+              value: keep
+            - name: STALE_TORRENT_HOURS
+              value: "0"
+            - name: TORRENT_NO_SEEDERS_WAIT
+              value: "0"
             - name: USING_EXTERNAL_BYPASSER
               value: "false"
             - name: AUDIOBOOK_LIBRARY_URL
