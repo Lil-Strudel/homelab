@@ -71,7 +71,8 @@ HAProxy handles a connection in two stages, both in one process:
 
 The connection log names the matched service (`service=kavita`) and records the SNI only
 when nothing matched, so the public hostnames stay out of Loki and the Discord traffic
-alerts. The request log follows HAProxy's standard HTTP format, which CrowdSec's HAProxy
+alerts. For the same reason the SPOA bouncer logs only errors: its warning for each request
+AppSec blocks quotes the `Host` header, and CrowdSec logs those blocks itself without it. The request log follows HAProxy's standard HTTP format, which CrowdSec's HAProxy
 parser reads, with the request line rebuilt from masked parts: the key segment of
 `/api/opds/` and `/api/koreader/` paths, and any `apiKey` or `token` query value, become
 `redacted`.
