@@ -24,6 +24,20 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: victoria-metrics
+            app.kubernetes.io/name: vmagent
+      toPorts:
+        - ports:
+            - port: "8090"
+              protocol: TCP
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8090"
+              protocol: TCP
   # The WireGuard handshake is the only thing allowed to leave the pod: no kube-dns, so a
   # tunnel that is down cannot leak a lookup or a peer connection.
   egress:

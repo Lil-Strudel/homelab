@@ -1,0 +1,53 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: qbittorrent
+  namespace: media
+  labels:
+    alerts: discord
+spec:
+  groups:
+    - name: qbittorrent
+      rules:
+        - alert: QbittorrentNotConnectable
+          expr: absent(qbittorrent_transfer_connection_status{connection_status="connected"})
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: qBittorrent has not been connectable for 15 minutes.
+            description: Firewalled means peers cannot reach the forwarded port, disconnected means the tunnel is down, and no data means qBittorrent or its exporter is down. See "Checking it" under the VPN in the media guide.
+        - alert: GluetunRestarted
+          expr: increase(kube_pod_init_container_status_restarts_total{namespace="media", container="gluetun"}[15m]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "gluetun restarted in {{ $labels.pod }}."
+            description: "`kubectl -n media describe pod {{ $labels.pod }}` gives the reason under gluetun's Last State. Torrents stay offline until the tunnel is back."
+        - alert: PrivateTorrentRemoved
+          expr: |
+            (
+              max by (name) (qbittorrent_torrent_tags{tag="private"} offset 30m)
+                unless on (name) max by (name) (qbittorrent_torrent_tags{tag="private"})
+            )
+            and on () count(qbittorrent_global_torrents) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Private torrent \"{{ $labels.name }}\" is gone from qBittorrent."
+            description: Private torrents are seeded forever, so something removed it. The tracker may have unregistered it, which qbit_manage cleans up; otherwise Sonarr, Radarr, Shelfmark, Cleanuparr or a person deleted it. If it had not seeded for the tracker's minimum, it counts as a hit and run.
+        - alert: PrivateUnsatisfiedHigh
+          expr: |
+            count(
+              count by (name) (
+                (qbittorrent_torrent_progress < 1 or qbittorrent_torrent_completed_on > time() - 72 * 3600)
+                  and on (name) qbittorrent_torrent_tags{tag="private"}
+              )
+            ) >= 15
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $value }} private torrents have not yet seeded for 72 hours."
+            description: MyAnonaMouse refuses new downloads at 20 unsatisfied torrents for a new member. Hold off on private downloads until some reach 72 hours.

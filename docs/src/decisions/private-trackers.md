@@ -50,6 +50,14 @@ that forward in Denver. How the forwarded port reaches qBittorrent is in
 The values are set in manifests, not app UIs, so a change made in a UI is reverted on the
 next start rather than drifting.
 
+Two alerts catch what slips past the table: `PrivateTorrentRemoved` when a private torrent
+leaves qBittorrent for any reason, and `PrivateUnsatisfiedHigh` when 15 private torrents are
+still short of 72 hours' seeding, five below MyAnonaMouse's limit for new members. Both count
+by the `private` tag, so with a second tracker the unsatisfied count mixes trackers whose
+limits differ; split it by tracker tag then. Seed time is taken from the completion time, so
+a torrent that was stopped for a while is counted as satisfied early. See [Observability →
+Alerts](../operations/observability.md#alerts).
+
 ## The client version
 
 Each tracker lists the client versions it accepts, and a release it has not listed yet is

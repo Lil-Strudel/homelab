@@ -37,6 +37,15 @@ data:
             annotations:
               summary: No logs have arrived from the edge host for 30 minutes.
               description: Alloy on the edge, the alloy-dmz relay, or its pinhole is down. CrowdSec on the edge still reads its logs locally.
+      - name: media-logs
+        rules:
+          - alert: GluetunError
+            expr: 'sum(count_over_time({namespace="media", container="gluetun"} |= " ERROR " [10m])) > 0'
+            labels:
+              severity: warning
+            annotations:
+              summary: gluetun, qBittorrent's VPN, logged an error.
+              description: A healthy tunnel logs none, so this is a failed connection, port forward or restart. See `{namespace="media", container="gluetun"} |= " ERROR "`.
       - name: internet-traffic
         rules:
           - alert: InternetConnection

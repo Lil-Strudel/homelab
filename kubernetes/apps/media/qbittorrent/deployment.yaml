@@ -88,7 +88,7 @@ spec:
             - name: VPN_PORT_FORWARDING
               value: "on"
             - name: FIREWALL_INPUT_PORTS
-              value: "8080"
+              value: "8080,8090"
             - name: HTTP_CONTROL_SERVER_ADDRESS
               value: 127.0.0.1:8000
             - name: WIREGUARD_PRIVATE_KEY
@@ -173,6 +173,42 @@ spec:
               memory: 16Mi
             limits:
               memory: 64Mi
+        - name: exporter
+          image: ghcr.io/martabal/qbittorrent-exporter:v2.0.4
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: metrics
+              containerPort: 8090
+          env:
+            - name: QBITTORRENT_BASE_URL
+              value: http://127.0.0.1:8080
+            - name: QBITTORRENT_COOKIE_NAME
+              value: QBT_SID_8080
+            - name: QBITTORRENT_USERNAME
+              value: exporter
+            - name: QBITTORRENT_PASSWORD
+              value: none
+            - name: ENABLE_TRACKER
+              value: "false"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 30
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 128Mi
       volumes:
         - name: config
           persistentVolumeClaim:

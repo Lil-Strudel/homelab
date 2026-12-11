@@ -157,6 +157,18 @@ A reconnect can also move gluetun to another Denver server and a new exit IP. Pr
 trackers expect that address to change rarely; if it moves more than about once an hour,
 pin one server with `SERVER_NAMES` (gluetun logs the valid names).
 
+### Metrics
+
+The `exporter` container ([qbittorrent-exporter](https://github.com/martabal/qbittorrent-exporter))
+reads qBittorrent's API over `127.0.0.1` and serves metrics on port 8090, which a
+`VMPodScrape` collects. It needs no credentials: qBittorrent accepts any login from inside the
+pod (`WebUI\LocalHostAuth=false`), and `QBITTORRENT_USERNAME`/`QBITTORRENT_PASSWORD` are
+placeholders. qBittorrent 5.2 and later name the session cookie after the port, hence
+`QBITTORRENT_COOKIE_NAME=QBT_SID_8080`. Tracker metrics are off (`ENABLE_TRACKER=false`)
+because they cost one API call per torrent per scrape. Port 8090 is open in gluetun's
+`FIREWALL_INPUT_PORTS` and, in the pod's network policy, only to vmagent and the kubelet.
+The alerts built on it are listed in [Observability → Alerts](observability.md#alerts).
+
 ### Checking it
 
 After any change:
