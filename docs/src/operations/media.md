@@ -19,7 +19,7 @@ is [Storage (ZFS)](./zfs.md). Versions of the pieces Renovate tracks through a c
 | Prowlarr | `prowlarr.lilstrudel.io` | Indexers, synced into Sonarr and Radarr |
 | Bazarr | `bazarr.lilstrudel.io` | Subtitles, written next to the media |
 | Recyclarr | — (no ingress) | Syncs TRaSH quality profiles, custom formats and naming daily |
-| qBittorrent | `qbittorrent.lilstrudel.io` | Torrents, only through Mullvad |
+| qBittorrent | `qbittorrent.lilstrudel.io` | Torrents, only through ProtonVPN |
 | SABnzbd | `sabnzbd.lilstrudel.io` | Usenet, off the VPN |
 | Byparr | — (in-cluster) | Cloudflare solver for Prowlarr and Suwayomi (FlareSolverr API) |
 | qbit_manage | `qbit-manage.lilstrudel.io` | Torrent tagging, share limits, orphan cleanup |
@@ -76,7 +76,7 @@ deliberately not backed up; see [Decisions → Media Node](../decisions/media-no
 | --- | --- | --- |
 | `media-api-keys` (`api-keys.sops.yaml`) | Sonarr, Radarr, Prowlarr, SABnzbd and Shelfmark API keys, and the optional Anna's Archive donator key | Generated; the apps read them from env at start, so the keys are known before first run. The Shelfmark key acts as its first admin and is what the [Shelfmark Agent](./shelfmark-agent.md) uses. `AA_DONATOR_KEY` comes from the Anna's Archive account page after donating; add it with `sops set` and restart Shelfmark |
 | `qbit-manage` (`qbit-manage/secret.sops.yaml`) | qBittorrent's WebUI login, read by qbit_manage's config through `!ENV` | The login set in qBittorrent's first-run step |
-| `gluetun` (`qbittorrent/gluetun.sops.yaml`) | Mullvad WireGuard private key and tunnel address, not the account number | mullvad.net → Downloads → WireGuard configuration → Generate key; take `PrivateKey` and the IPv4 half of `Address` from the downloaded `.conf`, then delete it |
+| `gluetun` (`qbittorrent/gluetun.sops.yaml`) | ProtonVPN WireGuard private key, not the account login | account.protonvpn.com → Downloads → WireGuard configuration: any platform and server, with **NAT-PMP (Port Forwarding)** on, which a key cannot get afterwards. Take `PrivateKey` from the downloaded `.conf`, then delete it. The tunnel address is Proton's fixed `10.2.0.2`, gluetun's default for Proton |
 | `suwayomi` | Login for the Suwayomi UI | Generated; read it with `sops -d` |
 | `komf` | Kavita API key | Kavita → User settings → API key, after Kavita's first start |
 | `jellystat` | `JWT_SECRET` | Generated |
@@ -101,7 +101,7 @@ qBittorrent's pod carries gluetun as a native sidecar (an init container with
 pod's life. Four layers keep torrent traffic in the tunnel:
 
 1. gluetun's firewall drops anything on `eth0` that is not the WireGuard handshake, apart
-   from replies to the web UI port.
+   from replies to the web UI port. Inbound, only the forwarded port is open on `wg0`.
 2. The pod's `CiliumNetworkPolicy` allows **only UDP 51820** out to public addresses. There
    is no rule for kube-dns.
 3. The pod's DNS is `127.0.0.1`, which is gluetun's resolver, so no lookup leaves outside the
@@ -117,23 +117,41 @@ SABnzbd, Prowlarr and Shelfmark's direct downloads stay off the VPN. Usenet and 
 downloads run over TLS to one server and upload nothing, unlike a torrent swarm, and indexers
 are better reached from the home address than from a shared VPN exit.
 
-**Mullvad has no port forwarding**, so qBittorrent cannot accept incoming peers. That is
-fine for public trackers. On private trackers, where ratio depends on being connectable,
-switch providers: in the gluetun container set `VPN_SERVICE_PROVIDER=protonvpn`,
-`VPN_PORT_FORWARDING=on`, `PORT_FORWARD_ONLY=on`, and
-`VPN_PORT_FORWARDING_UP_COMMAND` to a `wget` that posts `{"listen_port":{{PORT}}}` to
-`http://127.0.0.1:8080/api/v2/app/setPreferences`. Proton's credentials replace the
-Mullvad key in `gluetun.sops.yaml`. Nothing else changes.
+### Port forwarding
 
-Check it after any change:
+Private trackers rank peers that accept incoming connections, so the tunnel forwards a
+port. ProtonVPN hands one out over NAT-PMP, and gluetun asks for it (`VPN_PORT_FORWARDING`),
+opens it in its firewall and writes it to `/tmp/gluetun/forwarded_port`.
+`PORT_FORWARD_ONLY` keeps gluetun to the servers that forward; `SERVER_CITIES` keeps it to
+Denver, where several do.
+
+qBittorrent has to listen on that port, and Proton picks a new one for each connection.
+The `port-sync` container compares the file with qBittorrent's listen port every 30 seconds
+and sets the port when they differ. It reads the file instead of using gluetun's
+`VPN_PORT_FORWARDING_UP_COMMAND`, which runs once, when the port is first forwarded:
+gluetun starts before qBittorrent, so the command would find nothing to talk to, and
+neither would it after qBittorrent restarted. It calls qBittorrent's API without logging
+in, which `WebUI\LocalHostAuth=false` in `configure.sh` allows for requests from inside the
+pod only.
+
+A reconnect can also move gluetun to another Denver server and a new exit IP. Private
+trackers expect that address to change rarely; if it moves more than about once an hour,
+pin one server with `SERVER_NAMES` (gluetun logs the valid names).
+
+### Checking it
+
+After any change:
 
 ```bash
-kubectl -n media logs deploy/qbittorrent -c gluetun | grep -i "public ip"
-kubectl -n media exec deploy/qbittorrent -c gluetun -- wget -qO- https://am.i.mullvad.net/json
+kubectl -n media logs deploy/qbittorrent -c gluetun | grep -i -E "public ip|port forward"
+kubectl -n media logs deploy/qbittorrent -c port-sync
+kubectl -n media exec deploy/qbittorrent -c port-sync -- wget -qO- http://127.0.0.1:8080/api/v2/transfer/info
 ```
 
-Load a torrent-IP check (for example ipleak.net's magnet) in qBittorrent and confirm only
-the Mullvad address appears.
+The first shows Proton's address and the forwarded port, the second the listen port being
+set to it, and the third should report `"connection_status":"connected"`. `firewalled`
+means peers cannot reach the port. Load a torrent-IP check (for example ipleak.net's
+magnet) in qBittorrent and confirm only the Proton address appears.
 
 ## Quality profiles
 
@@ -438,7 +456,7 @@ batches instead, with an `EpisodeSearch` command of about five episode IDs at a 
 one series search at a time: two at once crashed Sonarr at its old 1 GiB limit.
 
 gluetun refuses to start on a server filter it does not recognise, and logs the valid
-choices. Mullvad's US cities carry their state (`Denver CO`).
+choices. Proton's cities are plain names (`Denver`), without the state.
 
 Shoko checks four internet endpoints (1.1.1.1, msftconnecttest.com, detectportal.firefox.com
 and wechat.com) before it will contact AniDB, and with none reachable it logs "No internet,

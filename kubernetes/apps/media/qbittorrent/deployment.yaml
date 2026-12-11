@@ -69,7 +69,7 @@ spec:
             - name: TZ
               value: America/Denver
             - name: VPN_SERVICE_PROVIDER
-              value: mullvad
+              value: protonvpn
             - name: VPN_TYPE
               value: wireguard
             - name: WIREGUARD_IMPLEMENTATION
@@ -81,7 +81,11 @@ spec:
             - name: DNS_UPDATE_PERIOD
               value: "0"
             - name: SERVER_CITIES
-              value: Denver CO
+              value: Denver
+            - name: PORT_FORWARD_ONLY
+              value: "on"
+            - name: VPN_PORT_FORWARDING
+              value: "on"
             - name: FIREWALL_INPUT_PORTS
               value: "8080"
             - name: HTTP_CONTROL_SERVER_ADDRESS
@@ -91,11 +95,6 @@ spec:
                 secretKeyRef:
                   name: gluetun
                   key: WIREGUARD_PRIVATE_KEY
-            - name: WIREGUARD_ADDRESSES
-              valueFrom:
-                secretKeyRef:
-                  name: gluetun
-                  key: WIREGUARD_ADDRESSES
           startupProbe:
             exec:
               command: ["/gluetun-entrypoint", "healthcheck"]
@@ -152,6 +151,25 @@ spec:
               memory: 512Mi
             limits:
               memory: 4Gi
+        - name: port-sync
+          image: ghcr.io/home-operations/qbittorrent:5.3.1@sha256:fcdbc4ac4a66d8c205ac67e4fe1b578158aaee0a50369c3d04918977f4f359c4
+          command: ["/bin/sh", "/scripts/port-sync.sh"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: configure
+              mountPath: /scripts
+            - name: gluetun-tmp
+              mountPath: /tmp/gluetun
+              readOnly: true
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
       volumes:
         - name: config
           persistentVolumeClaim:

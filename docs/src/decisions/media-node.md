@@ -158,12 +158,11 @@ elsewhere.
 Only qBittorrent goes through the VPN, so the VPN is part of qBittorrent's pod: gluetun
 runs as a native sidecar and owns the pod's network namespace. Nothing else in the cluster
 changes routing, and the tunnel's lifetime is the pod's. How the layers stack up, and how
-to switch to a provider with port forwarding, is in [Operations → Media](../operations/media.md#the-vpn).
+the forwarded port reaches qBittorrent, is in [Operations → Media](../operations/media.md#the-vpn).
 
-`FIREWALL_OUTBOUND_SUBNETS` is deliberately unset. The service CIDR (`10.96.0.0/12`)
-overlaps Mullvad's tunnel and DNS range (`10.64.0.0/10`), and it is not needed anyway:
-nothing in the pod opens connections into the cluster, and gluetun already routes replies
-to inbound connections back out of `eth0`.
+`FIREWALL_OUTBOUND_SUBNETS` is deliberately unset: nothing in the pod opens connections
+into the cluster, and gluetun already routes replies to inbound connections back out of
+`eth0`.
 
 ## Configuration lives on the node, not on Ceph
 

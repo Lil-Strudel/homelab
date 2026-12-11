@@ -115,7 +115,7 @@ data:
             icon: mdi-book-arrow-down
             url: https://suwayomi.lilstrudel.io
           - title: qBittorrent
-            description: Torrents, through Mullvad
+            description: Torrents, through ProtonVPN
             icon: si-qbittorrent
             url: https://qbittorrent.lilstrudel.io
           - title: SABnzbd

@@ -37,3 +37,16 @@ data:
     set_ini BitTorrent 'Session\AnonymousModeEnabled' false
     set_ini BitTorrent 'ExcludedFileNamesEnabled' false
     set_ini WebUI AuthSubnetWhitelistEnabled false
+    set_ini WebUI LocalHostAuth false
+  port-sync.sh: |
+    api=http://127.0.0.1:8080/api/v2/app
+    while true; do
+      forwarded=$(head -n 1 /tmp/gluetun/forwarded_port 2>/dev/null)
+      listening=$(wget -qO- "$api/preferences" 2>/dev/null | sed -n 's/.*"listen_port": *\([0-9]*\).*/\1/p')
+      if [ -n "$forwarded" ] && [ -n "$listening" ] && [ "$forwarded" != "$listening" ]; then
+        if wget -qO /dev/null --post-data "json={\"listen_port\":$forwarded}" "$api/setPreferences"; then
+          echo "listen port $listening -> $forwarded"
+        fi
+      fi
+      sleep 30
+    done

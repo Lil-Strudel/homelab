@@ -25,6 +25,15 @@ What decides a torrent's treatment is its tags, set by qbit_manage
 Split into two clients only if two trackers' client lists stop overlapping (see
 [The client version](#the-client-version)).
 
+## Connectable through the VPN
+
+A peer that cannot accept connections only trades with peers that can, and on a private
+tracker's small swarms that leaves little to upload to. Ratio there is earned by
+uploading, so the client has to be reachable. Mullvad, the first provider, forwards no
+ports. ProtonVPN does, over NAT-PMP, which gluetun supports natively, and it has servers
+that forward in Denver. How the forwarded port reaches qBittorrent is in
+[Media → Port forwarding](../operations/media.md#port-forwarding).
+
 ## What must never happen to a private torrent
 
 | Risk | Where it would come from | What stops it |
