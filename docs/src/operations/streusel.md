@@ -22,6 +22,7 @@ other app image.
   same search rules, release checks, content inspection, queueing and stall handling.
   Every downloaded epub has its metadata rewritten and Kavita's Book library is rescanned,
   every time, without being asked.
+- Private-tracker releases are the admin's alone; see [Private trackers](#private-trackers).
 - TV and movies are requested in Seerr *as the requester's own Seerr user*, so Seerr's per-user
   auto-approve and quotas decide what happens.
 
@@ -44,6 +45,26 @@ from the bot's code, and an admin action runs only after the admin presses its C
 Members link their Seerr account themselves: in Seerr, *Settings → Notifications → Discord*,
 paste their Discord user ID, then run `/link` in Discord. The admin can link someone with
 `/admin link`.
+
+## Private trackers
+
+A private-tracker account is the admin's, so Streusel never downloads from one on its own.
+A torrent counts as a private tracker's when its Prowlarr indexer is not in
+`PUBLIC_TORRENT_INDEXERS` in `deployment.yaml`. Leaving a public indexer out costs only an
+approval; listing a private one would let anyone download from it.
+
+- Public, usenet and direct releases are tried first. Only when none is left does a request
+  wait for the admin, with the card saying *Waiting for approval*.
+- The admin gets a DM with up to three private releases that passed every check: name,
+  indexer, size, seeders, freeleech or VIP, and how many private torrents have seeded for
+  less than 72 hours, which is what a tracker's unsatisfied limit counts. *Use* starts one;
+  *Decline* moves the request on to the releases set aside for the requester, or fails it.
+- Nobody but the admin can pick or decline, the requester's card never names a private
+  release, and the model never sees one. MyAnonamouse forbids discussing what it holds with
+  non-members.
+- A private torrent with no seeds is not cancelled; the admin is told once. If it fails, the
+  admin is offered the remaining private releases.
+- The admin's own requests go through the same DM.
 
 ## Where it runs
 

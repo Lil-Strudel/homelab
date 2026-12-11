@@ -213,7 +213,10 @@ Do this once, in order, after the first reconcile.
    RARs, abort on TRaSH's unwanted-extensions list, and deobfuscate final filenames. Set a
    username and password: SABnzbd treats the pod CIDR as local, so without one the UI is
    open. The provider only downloads; searching needs Usenet indexers in Prowlarr.
-3. **Prowlarr.** Add indexers. Settings → Indexers → add a FlareSolverr proxy at
+3. **Prowlarr.** Add indexers. A public torrent indexer also goes in
+   `PUBLIC_TORRENT_INDEXERS` in `streusel/deployment.yaml`, by its Prowlarr name: Streusel
+   treats a torrent from any indexer not listed there as a private tracker's and only
+   offers it to the admin (see [Streusel → Private trackers](./streusel.md#private-trackers)). Settings → Indexers → add a FlareSolverr proxy at
    `http://byparr:8191`, tagged, and tag only the indexers that need it. Apps → add Sonarr
    (`http://sonarr:8989`) and Radarr (`http://radarr:7878`) with the keys from
    `media-api-keys`, and set Prowlarr's own server as `http://prowlarr:9696`. Add

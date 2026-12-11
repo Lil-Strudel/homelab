@@ -62,6 +62,8 @@ spec:
               value: low
             - name: LIBRARY_ROOT
               value: /data/media/books
+            - name: PUBLIC_TORRENT_INDEXERS
+              value: 1337x,Anime Tosho,EZTV,Nyaa.si,The Pirate Bay,YTS
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:

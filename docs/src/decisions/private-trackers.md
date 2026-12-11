@@ -72,10 +72,16 @@ theirs. MyAnonamouse also forbids discussing what it holds with non-members, whi
 out showing its releases in a shared Discord thread. A release from a private tracker is
 therefore never downloaded automatically, and only the admin is ever offered one.
 
-Streusel does not enforce this yet. Until it does, keep private indexers out of Prowlarr:
-Shelfmark searches every Prowlarr indexer, so Streusel would offer a private release to
-anyone. The same applies to Shelfmark's web UI: a user other than the admin must not be
-able to download a release from a private tracker there.
+Shelfmark searches every Prowlarr indexer, so private releases reach Streusel with
+everything else. Streusel treats a torrent as private unless its indexer is listed in
+`PUBLIC_TORRENT_INDEXERS` (`streusel/deployment.yaml`); the list names the public ones so a
+new tracker is private until someone says otherwise. A private release is only tried once
+no public one is left, and then only after the admin picks it from a DM; the requester's
+card says it is waiting for the admin and never names the release. See
+[Streusel → Private trackers](../operations/streusel.md#private-trackers).
+
+Shelfmark's web UI is the other way in: a user other than the admin must not be able to
+download a release from a private tracker there.
 
 ## Trackers
 
@@ -93,5 +99,6 @@ able to download a release from a private tracker there.
    Add a share-limit group above `private` only if it may be cleaned up sooner than never.
 4. Add it to Prowlarr with its seed ratio and seed time left blank. Prowlarr syncs them to
    Sonarr and Radarr, which set them on each torrent, and qBittorrent stops a torrent at
-   them.
+   them. Leave it off `PUBLIC_TORRENT_INDEXERS`, so Streusel offers its releases to the
+   admin only.
 5. Add a row to [Trackers](#trackers).
