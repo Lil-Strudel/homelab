@@ -117,6 +117,25 @@ SABnzbd, Prowlarr and Shelfmark's direct downloads stay off the VPN. Usenet and 
 downloads run over TLS to one server and upload nothing, unlike a torrent swarm, and indexers
 are better reached from the home address than from a shared VPN exit.
 
+### When gluetun restarts
+
+The pod's network namespace outlives gluetun's container, so a restart (an OOM kill, say)
+finds the previous run's state still in place. `gluetun.sh` in the `qbittorrent-configure`
+ConfigMap clears two pieces of it before handing over to gluetun:
+
+- The policy-routing rules for table 51820. gluetun adds them on every start and fails with
+  `adding ip rule 101 … file exists` if they are already there, then retries forever with
+  no tunnel.
+- The `nameserver` lines in `/etc/resolv.conf`. gluetun sends names it considers local (no
+  dot, `.local`, `.lan`, `.internal`, or any suffix that is not a real top-level domain, such
+  as `.i2p` tracker URLs) to the private and loopback resolvers it finds there. The pod's
+  resolver is `127.0.0.1`, gluetun itself, so one such lookup forwards to itself without end
+  and grows past the memory limit within seconds. With no resolver to find, gluetun answers
+  those names with NXDOMAIN, and it writes `127.0.0.1` back once its DNS server is up.
+
+Neither step opens a gap. The firewall rules survive in the namespace and Cilium's policy
+does not depend on gluetun, so until the new tunnel is up nothing leaves the pod.
+
 ### Port forwarding
 
 Private trackers rank peers that accept incoming connections, so the tunnel forwards a
@@ -472,9 +491,9 @@ and logs "qbit_manage is only compatible with v… or lower". `QBT_SKIP_QB_VERSI
 (5.2.4 against qbit_manage 4.13.0, whose develop branch already supports it). Remove it
 once a qbit_manage release lists the running qBittorrent version.
 
-If gluetun's container restarts on its own (an OOM kill, say), it cannot bring the tunnel
-back: the pod's network namespace outlives the container, and gluetun logs `adding ip rule
-101 … file exists` and retries forever while qBittorrent shows as disconnected. Delete the
-pod to get a fresh namespace: `kubectl -n media delete pod -l app=qbittorrent`. The DNS
-block lists are off (`BLOCK_MALICIOUS=off`, `DNS_UPDATE_PERIOD=0`) because their daily
-refresh is what pushed gluetun over its memory limit.
+If gluetun logs `adding ip rule 101 … file exists` and retries while qBittorrent shows as
+disconnected, it was started without `gluetun.sh` (see [When gluetun
+restarts](#when-gluetun-restarts)). Deleting the pod gives it a fresh namespace:
+`kubectl -n media delete pod -l app=qbittorrent`. The DNS block lists are off
+(`BLOCK_MALICIOUS=off`, `DNS_UPDATE_PERIOD=0`) because their daily refresh is what pushed
+gluetun over its memory limit.

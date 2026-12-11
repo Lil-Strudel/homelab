@@ -38,6 +38,12 @@ data:
     set_ini BitTorrent 'ExcludedFileNamesEnabled' false
     set_ini WebUI AuthSubnetWhitelistEnabled false
     set_ini WebUI LocalHostAuth false
+  gluetun.sh: |
+    while ip rule del table 51820 2>/dev/null; do :; done
+    while ip -6 rule del table 51820 2>/dev/null; do :; done
+    resolv=$(grep -v '^nameserver' /etc/resolv.conf)
+    printf '%s\n' "$resolv" > /etc/resolv.conf
+    exec /gluetun-entrypoint
   port-sync.sh: |
     api=http://127.0.0.1:8080/api/v2/app
     while true; do

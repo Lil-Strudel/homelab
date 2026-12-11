@@ -57,6 +57,7 @@ spec:
               mountPath: /scripts
         - name: gluetun
           image: ghcr.io/qdm12/gluetun:v3.41.3
+          command: ["/bin/sh", "/scripts/gluetun.sh"]
           restartPolicy: Always
           securityContext:
             runAsNonRoot: false
@@ -117,6 +118,8 @@ spec:
               mountPath: /gluetun
             - name: gluetun-tmp
               mountPath: /tmp/gluetun
+            - name: configure
+              mountPath: /scripts
       containers:
         - name: qbittorrent
           image: ghcr.io/home-operations/qbittorrent:5.3.1@sha256:fcdbc4ac4a66d8c205ac67e4fe1b578158aaee0a50369c3d04918977f4f359c4
