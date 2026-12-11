@@ -125,8 +125,8 @@ credentials.
 Alerts post to the `🔥・alerts` channel in the Discord server, through its "Oven Thermometer"
 webhook. Two evaluators feed one Alertmanager:
 
-- **vmalert** evaluates metric rules from `VMRule`s, but only those labelled
-  `alerts: discord`. The chart's sync job keeps about 140 default alerting rules in the
+- **vmalert** evaluates metric rules from `VMRule`s in any namespace, but only those
+  labelled `alerts: discord`, so an app's rules can live beside its manifests. The chart's sync job keeps about 140 default alerting rules in the
   cluster, many for components Talos never exposes (controller manager, scheduler, etcd), so
   selecting everything would page on things that are absent by design.
 - **Loki's ruler** evaluates log rules from the `loki-rules` ConfigMap

@@ -72,6 +72,7 @@ spec:
         ruleSelector:
           matchLabels:
             alerts: discord
+        ruleNamespaceSelector: {} # unset means vmalert's own namespace only, which would skip rules kept beside their apps
 
     defaultRules:
       create: false
