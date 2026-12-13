@@ -451,10 +451,9 @@ module "media_switch" {
 
   trunk_ports = ["ether2"]
   access_ports = {
-    ether1 = local.vlans["Home"]
-    ether3 = local.vlans["Trusted"]
+    ether3 = local.vlans["IoT"]
     ether4 = local.vlans["Home"]
-    ether5 = local.vlans["IoT"]
+    ether5 = local.vlans["Trusted"]
   }
 }
 
