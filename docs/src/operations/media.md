@@ -257,7 +257,10 @@ Do this once, in order, after the first reconcile.
 4. **Sonarr.** Root folders `/data/media/tv` and `/data/media/anime`. Download clients:
    qBittorrent at `qbittorrent:8080` with category `tv`, and a second one with category
    `anime` restricted to the `anime` tag; SABnzbd at `sabnzbd:8080` likewise. Media
-   Management: *Use Hardlinks instead of Copy* on. Anime series are added with Series Type
+   Management: *Use Hardlinks instead of Copy* on, and *Download Propers and Repacks* on
+   **Do not Prefer**. The profiles already rank these with the Repack/Proper and v1–v4
+   custom formats. *Prefer and Upgrade* ranks any PROPER or v2 file above every v1 release
+   in its quality tier, so a poor PROPER WEBRip blocks the upgrade to a WEB-DL. Anime series are added with Series Type
    **Anime**. Connect → Jellyfin at `http://jellyfin:8096`.
 5. **Radarr.** The same, with `/data/media/movies` and `/data/media/anime-movies` and
    categories `movies` / `anime-movies`.
