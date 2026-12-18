@@ -112,6 +112,17 @@ existing `papermc` manager's path glob only if the directory is named `survival*
 else needs its own `customManagers` entry. See
 [Adding a Service](./adding-a-service.md#2-confirm-renovate-coverage).
 
+A `papermc` PR can arrive before the version is playable. Paper ships a new version's builds
+on its experimental (`ALPHA`/`BETA`) channel first, and the image only takes `STABLE` ones,
+so a server bumped too early fails to start with `No build found for version …`. Merge once
+the newest build is stable:
+
+```bash
+curl -s https://fill.papermc.io/v3/projects/paper/versions/<VERSION>/builds | jq -r '.[0].channel'
+```
+
+A new game version also means every player updates their client to match.
+
 ## Adding a player
 
 One line, one file. `kubernetes/apps/minecraft/config/common.env` holds the roster shared by
