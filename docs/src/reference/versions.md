@@ -34,7 +34,7 @@ in lockstep, so the two never drift.
 | CrowdSec SPOA bouncer (edge) | `v0.4.1` | `terraform/modules/edge/images.tf` (container image tag) |
 | lego (edge) | `v5.10.3` | `terraform/modules/edge/images.tf` (container image tag) |
 | node-exporter (edge) | `v1.13.1` | `terraform/modules/edge/images.tf` (container image tag) |
-| Grafana Alloy (edge) | `v1.22.1` | `terraform/modules/edge/images.tf` (container image tag) |
+| Grafana Alloy (edge) | `v1.23.0` | `terraform/modules/edge/images.tf` (container image tag) |
 | mc-router (edge) | `1.58.0` | `terraform/modules/edge/images.tf` (container image tag); kept with the cluster's by Renovate's `minecraft` group |
 | CloudNativePG | `0.29.2` | `platform/controllers/cnpg/operator.yaml` (chart version) |
 | plugin-barman-cloud | `0.9.0` | `platform/controllers/cnpg/plugin-barman-cloud.yaml` (chart version) |
