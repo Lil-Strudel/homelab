@@ -29,6 +29,7 @@ output "egress_https_hosts" {
   description = "Hostnames the edge reaches on TCP 443: CrowdSec's central API, hub and version check, Flatcar updates, ACME and Route53, and Docker Hub for image pulls at reprovision"
   value = [
     "api.crowdsec.net",
+    "cdn-hub.crowdsec.net",
     "hub-data.crowdsec.net",
     "version.crowdsec.net",
     "public.update.flatcar-linux.net",

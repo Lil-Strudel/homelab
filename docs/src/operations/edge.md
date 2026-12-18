@@ -260,7 +260,8 @@ by the router's DNS: each allowed hostname has a `FWD` record (forwarder `upstre
 every address it answers with to its list:
 
 - `dmz-egress-https` on TCP `443`: the edge module's `egress_https_hosts` output — CrowdSec's
-  central API, hub and version check, Flatcar's update servers, Let's Encrypt, Route53, and Docker Hub (its
+  central API, hub (`cdn-hub` serves the index `cscli hub update` fetches at every start,
+  `hub-data` the items) and version check, Flatcar's update servers, Let's Encrypt, Route53, and Docker Hub (its
   registry, auth, and the CloudFront and Cloudflare CDNs it redirects layer downloads to).
 - `dmz-egress-dns` on `53`: the `lilstrudel.com` zone's own nameservers, which lego asks
   directly to confirm its challenge record has propagated.
