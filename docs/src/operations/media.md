@@ -75,7 +75,7 @@ deliberately not backed up; see [Decisions → Media Node](../decisions/media-no
 | Secret | Holds | Source |
 | --- | --- | --- |
 | `media-api-keys` (`api-keys.sops.yaml`) | Sonarr, Radarr, Prowlarr, SABnzbd and Shelfmark API keys, and the optional Anna's Archive donator key | Generated; the apps read them from env at start, so the keys are known before first run. The Shelfmark key acts as its first admin and is what the [Shelfmark Agent](./shelfmark-agent.md) uses. `AA_DONATOR_KEY` comes from the Anna's Archive account page after donating; add it with `sops set` and restart Shelfmark |
-| `qbit-manage` (`qbit-manage/secret.sops.yaml`) | qBittorrent's WebUI login, read by qbit_manage's config through `!ENV` | The login set in qBittorrent's first-run step |
+| `qbit-manage` (`qbit-manage/secret.sops.yaml`) | qBittorrent's WebUI login, read by qbit_manage's config through `!ENV`; and qbit_manage's own web login (`QBT_WEB_USERNAME`/`QBT_WEB_PASSWORD`) | qBittorrent's: the login set in its first-run step. qbit_manage's: generated; read it with `sops -d`. It only creates the login on the first start without one (stored in `/config/qbm_settings.yml`), so changing it later also needs `QBT_WEB_PASSWORD_RESET=true` for one start |
 | `gluetun` (`qbittorrent/gluetun.sops.yaml`) | ProtonVPN WireGuard private key, not the account login | account.protonvpn.com → Downloads → WireGuard configuration: any platform and server, with **NAT-PMP (Port Forwarding)** on, which a key cannot get afterwards. Take `PrivateKey` from the downloaded `.conf`, then delete it. The tunnel address is Proton's fixed `10.2.0.2`, gluetun's default for Proton |
 | `suwayomi` | Login for the Suwayomi UI | Generated; read it with `sops -d` |
 | `komf` | Kavita API key | Kavita → User settings → API key, after Kavita's first start |
@@ -334,8 +334,8 @@ Do this once, in order, after the first reconcile.
 15. **qbit_manage.** Nothing to do: its configuration is `qbit-manage/config.yml`, which
     a `config` init container copies over `/config/config.yml` on every start. Edits in
     its web UI are lost at the next restart, so change the file instead; a change rolls the
-    pod, because the ConfigMap's name carries a hash of its content. The login comes from
-    the `qbit-manage` secret. Share-limit groups match by priority, lowest number first,
+    pod, because the ConfigMap's name carries a hash of its content. Both logins, for
+    qBittorrent and for qbit_manage's own web UI, come from the `qbit-manage` secret. Share-limit groups match by priority, lowest number first,
     and the `private` group at priority 0 must stay first (see
     [Decisions → Private Trackers](../decisions/private-trackers.md)). It deletes torrents
     and their files, so before a change to share limits or cleanup, set `QBT_DRY_RUN` to
