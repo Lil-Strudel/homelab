@@ -44,11 +44,10 @@ dependency.
 
 ## The Ceph version ceiling
 
-The Ceph pin is bounded by Rook, not by what Ceph has published. Rook v1.20 accepts only
-**Squid (19)** and **Tentacle (20)** — its `supportedVersions` list — and the operator
-rejects a `CephCluster` outside that set unless `cephImage.allowUnsupported` is `true`,
-which we leave at `false`. Ceph 21 (Umbrella) images therefore fail to deploy on this
-Rook. Check the ceiling against the operator itself:
+The Ceph pin is bounded by Rook, not by what Ceph has published. Rook v1.21 accepts
+**Squid (19)**, **Tentacle (20)** and **Umbrella (21)** — its `supportedVersions` list — and
+the operator rejects a `CephCluster` outside that set unless `cephImage.allowUnsupported` is
+`true`, which we leave at `false`. Check the ceiling against the operator itself:
 
 ```bash
 curl -sL https://raw.githubusercontent.com/rook/rook/<ROOK_VERSION>/pkg/operator/ceph/version/version.go \
@@ -57,6 +56,16 @@ curl -sL https://raw.githubusercontent.com/rook/rook/<ROOK_VERSION>/pkg/operator
 
 Ceph's own numbering adds a second constraint: `x.0.z` is a development release, `x.1.z`
 a release candidate, and only `x.2.z` is stable. The pin tracks the stable line.
+
+Umbrella's images are built on Rocky Linux 10 and need an `x86-64-v3` CPU (AVX2, BMI2,
+FMA). Every node qualifies — the OptiPlexes' 9th/10th-gen Core i5s and rem-4's Xeon E5 v4 —
+but a replacement node without AVX2 could not run a Ceph daemon.
+
+Supported is not the same as working with every point release. Ceph 21.2.1 changed the
+`mgrmap.standbys` field of `ceph status` to a list of strings, which Rook v1.21.4 cannot
+parse: with a standby mgr, as here, the operator reports `HEALTH_ERR` and skips every
+reconcile ([rook#19073](https://github.com/rook/rook/issues/19073)). Move to 21.2.1 only
+with Rook v1.21.5 or later, in the same PR.
 
 Renovate reads the tag as a plain Docker version and would otherwise climb to the newest
 major, so `renovate.json` bounds `quay.io/ceph/ceph` with `allowedVersions` to the
