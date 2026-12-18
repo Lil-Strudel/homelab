@@ -58,3 +58,10 @@ spec:
               protocol: TCP
             - port: "80"
               protocol: TCP
+    # AniDB's HTTP API, which AnimeTosho needs to resolve episodes, is not on 80/443.
+    - toFQDNs:
+        - matchName: "api.anidb.net"
+      toPorts:
+        - ports:
+            - port: "9001"
+              protocol: TCP

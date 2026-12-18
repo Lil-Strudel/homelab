@@ -267,7 +267,10 @@ Do this once, in order, after the first reconcile.
 6. **Recyclarr.** Run it once now instead of waiting for the night:
    `kubectl -n media exec deploy/recyclarr -- recyclarr sync`.
 7. **Bazarr.** Connect Sonarr and Radarr by service name. Add providers. For anime, prefer
-   the release's own subtitles; Bazarr is mostly for movies and TV.
+   the release's own subtitles; Bazarr is mostly for movies and TV. AnimeTosho only works
+   once an AniDB HTTP API client is registered and entered under Providers → AniDB, the
+   field Bazarr's episode lookup reads; AnimeTosho's own client field goes unused. The
+   lookup calls `api.anidb.net` on port 9001, which Bazarr's network policy allows by name.
 8. **Shoko.** Run the first-start wizard and log in to AniDB. Add import folders
    `/data/media/anime` and `/data/media/anime-movies` as **Watch** folders, never drop
    source or destination. Shoko must not move files: Sonarr owns the layout, and a move
