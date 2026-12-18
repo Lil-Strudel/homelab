@@ -66,6 +66,8 @@ spec:
               value: America/Denver
             - name: QBT_WEB_SERVER
               value: "true"
+            - name: QBT_HOST
+              value: 0.0.0.0 # v5 binds to loopback unless it detects Docker, which it does not under containerd
             - name: QBT_PORT
               value: "8181"
             - name: QBT_SCHEDULE
