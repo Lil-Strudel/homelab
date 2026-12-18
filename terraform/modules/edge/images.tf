@@ -6,7 +6,7 @@ locals {
     spoa_bouncer     = "docker.io/crowdsecurity/spoa-bouncer:v0.3.1"
     lego             = "docker.io/goacme/lego:v5.9.0"
     node_exporter    = "docker.io/prom/node-exporter:v1.13.1"
-    alloy            = "docker.io/grafana/alloy:v1.22.1"
+    alloy            = "docker.io/grafana/alloy:v1.23.0"
     mc_router        = "docker.io/itzg/mc-router:1.57.1"
   }
 }
