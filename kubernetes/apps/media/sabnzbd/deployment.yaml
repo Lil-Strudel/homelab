@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: layout
-          image: ghcr.io/home-operations/sabnzbd:5.1.3
+          image: ghcr.io/home-operations/sabnzbd:5.2.0
           command: ["/bin/sh", "/layout/layout.sh"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -41,7 +41,7 @@ spec:
               mountPath: /layout
       containers:
         - name: sabnzbd
-          image: ghcr.io/home-operations/sabnzbd:5.1.3
+          image: ghcr.io/home-operations/sabnzbd:5.2.0
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
