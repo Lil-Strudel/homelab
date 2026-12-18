@@ -46,3 +46,10 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+    # Email templates: while its template folder is empty, every start blocks ~8 minutes retrying them.
+    - toFQDNs:
+        - matchName: "raw.githubusercontent.com"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
