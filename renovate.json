@@ -426,6 +426,11 @@
       "groupName": "rook-ceph"
     },
     {
+      "description": "ceph-csi-drivers must equal the ceph-csi-operator dependency the rook-ceph chart pins; raise this bound with the Rook bump that moves it. See docs/src/decisions/rook-ceph.md.",
+      "matchPackageNames": ["ceph-csi-drivers"],
+      "allowedVersions": "<=1.1.0"
+    },
+    {
       "description": "Rook v1.20 supports only Ceph Squid (19) and Tentacle (20); raise this bound only after Rook adds support. See docs/src/decisions/rook-ceph.md.",
       "matchPackageNames": ["quay.io/ceph/ceph"],
       "allowedVersions": "/^v20\\./"

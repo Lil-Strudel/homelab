@@ -37,7 +37,10 @@ curl -sL https://charts.rook.io/release/rook-ceph-<ROOK_VERSION>.tgz \
 
 **Bumping = moving all three in lockstep:** set operator + cluster to the new `vX.Y.Z`,
 read that release's `ceph-csi-operator` dependency out of `Chart.yaml`, and set
-`ceph-csi-drivers` to it.
+`ceph-csi-drivers` to it. The drivers chart publishes on its own schedule, so Renovate's
+`rook-ceph` group would pull it ahead of what Rook pins; `renovate.json` caps it with
+`allowedVersions`, and the cap moves in the same commit as the Rook bump that raises the
+dependency.
 
 ## The Ceph version ceiling
 
