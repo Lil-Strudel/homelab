@@ -223,8 +223,10 @@ Sonarr uses TRaSH's **anime** quality definition, not the series one. Quality de
 are per instance, and the series floor for Bluray-1080p (50 MB per minute) rejects the
 small encodes that "Anime 1080p" exists for.
 
-Sonarr is held below v5 in `renovate.json` because Recyclarr cannot sync v5's quality
-definitions yet (recyclarr#988). Lift the bound when that is fixed.
+Sonarr is held below v5 in `renovate.json`: v5 is still a pre-release on Sonarr's own
+releases page, but the home-operations image publishes its builds as plain `5.0.0.x` tags,
+which Renovate would take for releases. Lift the bound once Sonarr marks a v5 release
+stable. Recyclarr already syncs v5's quality definitions (recyclarr#988, fixed in 8.8.0).
 
 ## First-run wiring
 

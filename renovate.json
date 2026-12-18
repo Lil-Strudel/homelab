@@ -522,7 +522,7 @@
       "dependencyDashboardApproval": true
     },
     {
-      "description": "Recyclarr cannot sync Sonarr v5's quality definitions yet (recyclarr#988); raise this bound once it can. See docs/src/operations/media.md.",
+      "description": "Sonarr v5 is still a pre-release upstream, but the home-operations image tags it like a release; raise this bound once v5 is stable. See docs/src/operations/media.md.",
       "matchPackageNames": ["ghcr.io/home-operations/sonarr"],
       "allowedVersions": "<5"
     },
