@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: radarr
-          image: ghcr.io/home-operations/radarr:7.1.0.10948
+          image: ghcr.io/home-operations/radarr:7.1.1.11035
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
