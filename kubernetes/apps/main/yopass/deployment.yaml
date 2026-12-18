@@ -22,7 +22,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: yopass
-          image: jhaals/yopass:17.0.0
+          image: jhaals/yopass:17.1.0
           args:
             - --database=redis
             - --redis=redis://yopass-valkey:6379/0
