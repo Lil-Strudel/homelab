@@ -24,7 +24,7 @@ in lockstep, so the two never drift.
 | victoria-metrics-k8s-stack | `0.99.1` | `platform/controllers/victoria-metrics/helm-release.yaml` (chart version) |
 | Loki | `7.7.0` | `platform/controllers/loki/helm-release.yaml` (chart version) |
 | Grafana | `14.6.1` | `platform/controllers/grafana/helm-release.yaml` (chart version) |
-| Grafana Alloy | `1.16.0` | `platform/controllers/alloy/helm-release.yaml` (chart version) |
+| Grafana Alloy | `1.17.0` | `platform/controllers/alloy/helm-release.yaml` (chart version) |
 | prometheus-snmp-exporter | `9.21.1` | `platform/controllers/snmp-exporter/helm-release.yaml` (chart version) |
 | Intel device plugins operator | `0.37.2` | `platform/controllers/intel-device-plugins/helm-release.yaml` (chart version) |
 | Intel GPU plugin | `0.37.2` | `platform/configs/intel-device-plugins/gpu-device-plugin.yaml` (`spec.image` tag) |
