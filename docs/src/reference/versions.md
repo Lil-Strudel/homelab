@@ -18,8 +18,8 @@ in lockstep, so the two never drift.
 | Ceph | `v20.2.5` (Tentacle) | `core/configs/rook-ceph/cluster.yaml` (`cephImage.tag`) |
 | ZFS-LocalPV | `2.11.2` | `core/controllers/zfs-localpv/helm-release.yaml` (chart version) |
 | cert-manager | `v1.22.0` | `core/controllers/cert-manager/oci-repo.yaml` (`ref.tag`) |
-| Velero | `12.2.5` | `platform/controllers/velero/helm-release.yaml` (chart version) |
-| velero-plugin-for-aws | `v1.14.4` | `platform/controllers/velero/helm-release.yaml` (`initContainers` image tag) |
+| Velero | `12.2.6` | `platform/controllers/velero/helm-release.yaml` (chart version) |
+| velero-plugin-for-aws | `v1.14.5` | `platform/controllers/velero/helm-release.yaml` (`initContainers` image tag) |
 | aws-cli | `2.44.3` | `platform/controllers/ddns/cronjob.yaml` (image tag) |
 | victoria-metrics-k8s-stack | `0.99.1` | `platform/controllers/victoria-metrics/helm-release.yaml` (chart version) |
 | Loki | `7.7.0` | `platform/controllers/loki/helm-release.yaml` (chart version) |
