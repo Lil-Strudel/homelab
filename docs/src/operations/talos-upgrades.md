@@ -145,24 +145,42 @@ kubectl get ciliumbgpnodeconfigs            # every worker peering "established"
 
 Talos 1.14 ships Kubernetes 1.37 as its default and supports it, but the cluster stays on
 the latest 1.36 patch until the components that would carry the risk list 1.37 as
-supported. As of October 2026:
+supported. As of December 2026 (Kubernetes 1.38.0 is also out; it would be a later hop):
 
 | Component | 1.37 status |
 | --- | --- |
-| Cilium 1.20 (CNI, kube-proxy replacement, BGP) | Tested only through 1.36; 1.37 arrives with Cilium 1.21 |
-| cert-manager 1.21 | Supports up to 1.36 |
-| ceph-csi (via `ceph-csi-drivers`) | Matrix lists up to 1.36 |
-| CloudNativePG 1.30 | "Tested, not supported" |
+| Cilium 1.20 (CNI, kube-proxy replacement, BGP) | Tested only through 1.36; 1.37 arrives with Cilium 1.21, still at pre-releases |
+| ceph-csi (via `ceph-csi-drivers`) | Released versions list up to 1.36; 1.37 only on its development branch |
+| cert-manager 1.22 | Supported (1.34 → 1.38) |
+| CloudNativePG 1.31 | Supported |
 | Rook 1.21, Talos 1.14 | Supported |
 
 Kubernetes 1.37 removes no GA or beta APIs. The change most likely to matter here is
 `SELinuxMount` going GA: Talos runs SELinux, and pods that share a volume with different
 SELinux labels can stall in `ContainerCreating`
 ([upstream notice](https://kubernetes.io/blog/2026/04/22/breaking-changes-in-selinux-volume-labeling/)).
-Revisit once Cilium 1.21 is out and cert-manager lists 1.37, run `upgrade-k8s --dry-run`,
+Revisit once Cilium 1.21 is out and a ceph-csi release lists 1.37, run `upgrade-k8s --dry-run`,
 and check the `selinux_warning_controller_selinux_volume_conflict` metric before moving.
 
 ## Upgrade log
+
+### 2026-12-18 — Talos 1.14.7 → 1.14.8, Kubernetes 1.36.6 → 1.36.8
+
+Two patch hops with `upgrade-nodes.sh` and `upgrade-k8s`, run after the weekly Renovate
+merges, once the Rook 1.21.4 OSD roll and CNPG 1.31's one-time Postgres roll had settled.
+`talosctl` was the 1.14.7 client; Arch had packaged 1.14.8 but the host was not yet updated.
+
+| Step | Duration | Notes |
+| --- | --- | --- |
+| etcd snapshot | seconds | 5,959 keys, 186 MB |
+| makima-1 | ~3 min | |
+| makima-2, makima-3, rem-1..3 | ~2–2.5 min each | |
+| rem-4 | ~5.5 min, plus ~6 min for media pods | `FailedCreatePodSandBox` until Cilium was up, as before |
+| `install.image` sync | seconds per node | No reboot |
+| `upgrade-k8s` → 1.36.8 | 6 min | Dry run listed no deprecated APIs; only manifest change dropped CoreDNS's `amd64` node affinity |
+
+Nothing went wrong. rem-4 advertised `gpu.intel.com/i915: 4` straight after its reboot,
+on the 0.37.3 plugin the same day's operator bump had rolled out.
 
 ### 2026-11-28 — Talos 1.14.6 → 1.14.7
 
