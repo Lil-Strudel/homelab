@@ -22,7 +22,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: dashy
-          image: lissy93/dashy:4.10.3
+          image: lissy93/dashy:4.10.4
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
