@@ -36,7 +36,7 @@ in lockstep, so the two never drift.
 | node-exporter (edge) | `v1.13.1` | `terraform/modules/edge/images.tf` (container image tag) |
 | Grafana Alloy (edge) | `v1.22.1` | `terraform/modules/edge/images.tf` (container image tag) |
 | mc-router (edge) | `1.57.1` | `terraform/modules/edge/images.tf` (container image tag); kept with the cluster's by Renovate's `minecraft` group |
-| CloudNativePG | `0.29.2` | `platform/controllers/cnpg/operator.yaml` (chart version) |
+| CloudNativePG | `0.30.0` | `platform/controllers/cnpg/operator.yaml` (chart version) |
 | plugin-barman-cloud | `0.9.0` | `platform/controllers/cnpg/plugin-barman-cloud.yaml` (chart version) |
 | PostgreSQL | `19-standard-trixie` | `platform/configs/cnpg/image-catalog.yaml` (tag + digest) |
 | PostgreSQL for Immich | `18-standard-trixie` | `platform/configs/cnpg/image-catalog.yaml` (tag + digest); held until VectorChord ships for 19, see [Postgres](../operations/postgres.md#major-upgrades) |
