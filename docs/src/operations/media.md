@@ -206,6 +206,16 @@ where Anime Max settles for a 1080p encode. In Seerr the server decides the fold
 profile decides the quality, so request it on *Radarr Anime* with the profile overridden to
 Max.
 
+Both anime profiles score TRaSH's *Anime Dual Audio* format at **1**, not the guide's 101.
+An English track is a tiebreaker, never a reason to take a worse picture. Sonarr and Radarr
+rank by quality group first, so a dual-audio WEB release never beats a Japanese-only
+Blu-ray, and within a group TRaSH's tiers sit at least 25 points apart, so one point only
+decides between releases that are otherwise equal. A larger bonus would rank a dual-audio
+encode above a Japanese-only remux. The format matches on the release title, so a pack that
+lists its tracks some other way (`[JAP/ENG]`) scores nothing and has to be picked by hand.
+With the cutoff score out of reach, a same-tier dual-audio release that turns up later is an
+upgrade, and it replaces the Japanese-only file.
+
 Recyclarr matches profiles by name and never deletes one, so renaming a profile in the config
 creates a new one beside the old. Rename it in Sonarr or Radarr first to keep the titles on
 it, and delete any profile not in the table (including the stock Any, SD, HD-720p, and so
