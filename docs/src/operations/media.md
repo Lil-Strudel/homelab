@@ -271,7 +271,12 @@ Do this once, in order, after the first reconcile.
    **Do not Prefer**. The profiles already rank these with the Repack/Proper and v1–v4
    custom formats. *Prefer and Upgrade* ranks any PROPER or v2 file above every v1 release
    in its quality tier, so a poor PROPER WEBRip blocks the upgrade to a WEB-DL. Anime series are added with Series Type
-   **Anime**. Connect → Jellyfin at `http://jellyfin:8096`.
+   **Anime**. Connect → Jellyfin at `http://jellyfin:8096`. Profiles → Release Profiles:
+   one named *Creditless OP/ED* that ignores `/\bNC(OP|ED)\d*\b/i`. Blu-ray uploaders post
+   creditless openings and endings as separate releases named after the episodes they air
+   in (`NCOP02 (Episodes 04-05)`), and Sonarr takes them for those episodes. The import is
+   then blocked, and the real episodes are never searched. A blocklist entry does not help,
+   because it matches one upload and the same extra is posted to other indexers.
 5. **Radarr.** The same, with `/data/media/movies` and `/data/media/anime-movies` and
    categories `movies` / `anime-movies`.
 6. **Recyclarr.** Run it once now instead of waiting for the night:
