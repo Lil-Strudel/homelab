@@ -424,7 +424,7 @@ module "office_switch" {
   management_vlan = local.vlans["Management"]
   admin_sources   = local.admin_sources
 
-  trunk_ports = ["ether1"]
+  trunk_ports = ["ether1", "sfp-sfpplus1"]
   access_ports = {
     ether2 = local.vlans["Home"]
     ether3 = local.vlans["Home"]

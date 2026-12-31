@@ -73,6 +73,7 @@ VLAN 100.
 | Office switch | `ether2`–`ether5` | Home | Office devices |
 | Office switch | `ether6` | Management | Local management access |
 | Office switch | `ether8` | Management | Local management access |
+| Office switch | `sfp-sfpplus1` | Trunk | 10G SFP+ uplink |
 | Media switch | `ether2` | Trunk | Router `ether10` |
 | Media switch | `ether3` | Trusted | Radio bridge |
 | Media switch | `ether1`, `ether4` | Home | Media center devices (CoreELEC on `ether4`) |
