@@ -51,6 +51,11 @@ off one of those two router trunks, so the router's trunks have to be configured
 anything downstream is reachable. Each switch has its own management IP on
 VLAN 100.
 
+The core switch is the RSTP root bridge (priority `0x1000`; every other bridge keeps the
+default `0x8000`). Left at the default, the root goes to whichever device has the lowest
+MAC address, which had been an access point, so a redundant link was resolved around
+it rather than the core.
+
 | Device | Port | Mode | Connects to |
 | --- | --- | --- | --- |
 | Router | `ether1` | WAN | House modem |

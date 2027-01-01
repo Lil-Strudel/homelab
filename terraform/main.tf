@@ -363,7 +363,8 @@ module "core_switch" {
     routeros = routeros.crs326
   }
 
-  identity = "core_switch"
+  identity        = "core_switch"
+  bridge_priority = "0x1000"
 
   base_ip    = local.base_ip
   ip_address = "10"

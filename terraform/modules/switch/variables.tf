@@ -30,3 +30,9 @@ variable "admin_sources" {
   description = "Comma-separated prefixes allowed to reach the switch's ssh, winbox and www-ssl services"
   type        = string
 }
+
+variable "bridge_priority" {
+  description = "RSTP bridge priority; null keeps the RouterOS default of 0x8000"
+  type        = string
+  default     = null
+}

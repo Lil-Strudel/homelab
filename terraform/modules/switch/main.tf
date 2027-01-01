@@ -19,6 +19,7 @@ resource "routeros_system_identity" "identity" {
 resource "routeros_interface_bridge" "bridge" {
   name           = "bridge"
   vlan_filtering = true
+  priority       = var.bridge_priority
 }
 
 #########################
