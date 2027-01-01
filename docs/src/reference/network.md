@@ -43,8 +43,9 @@ Two ranges sit outside the VLAN scheme:
 ## Switching
 
 The router's main trunk, `sfp-sfpplus2`, carries all VLANs to the **core switch**
-(CRS326), which aggregates SFP+ links and passes the trunk on to the **10G switch**
-(CRS312), which distributes 10G copper and trunks on to the **office switch** (CRS310).
+(CRS326), which aggregates SFP+ links and passes the trunk on to two switches: the
+**10G switch** (CRS312), which distributes 10G copper, and, over fiber, the **office
+switch** (CRS310).
 A second trunk, `ether10`, feeds the **media switch** (hEX S) directly. Every switch hangs
 off one of those two router trunks, so the router's trunks have to be configured before
 anything downstream is reachable. Each switch has its own management IP on
@@ -58,22 +59,21 @@ VLAN 100.
 | Router | `ether5`–`ether8` | Management | Local management access |
 | Router | `ether10` | Trunk | Media switch `ether2` |
 | Core switch | `sfp-sfpplus2` | Trunk | Router |
+| Core switch | `sfp-sfpplus8` | Trunk | Office switch `sfp-sfpplus1` (fiber) |
 | Core switch | `sfp-sfpplus24` | Trunk | 10G switch `combo1` |
 | Core switch | `sfp-sfpplus1`, `3`, `9`, `11`, `17`, `19` | Trusted | Cluster nodes |
 | Core switch | `sfp-sfpplus23` | Trusted | rem-4 (R730xd) X520 port 1 |
 | 10G switch | `combo1` | Trunk | Core switch |
 | 10G switch | `ether1` | Management | rem-4 iDRAC |
-| 10G switch | `ether2` | Trunk | Office switch |
 | 10G switch | `ether3` | Trunk | Access point 1 (via PoE injector) |
 | 10G switch | `ether4` | Trunk | Access point 2 (via PoE injector) |
 | 10G switch | `ether5` | Management | KVM switch |
 | 10G switch | `ether6` | Management | PiKVM |
 | 10G switch | `ether7`, `ether8` | Management | UPSes |
-| Office switch | `ether1` | Trunk | 10G switch `ether2` |
+| Office switch | `sfp-sfpplus1` | Trunk | Core switch `sfp-sfpplus8` (fiber) |
 | Office switch | `ether2`–`ether5` | Home | Office devices |
 | Office switch | `ether6` | Management | Local management access |
 | Office switch | `ether8` | Management | Local management access |
-| Office switch | `sfp-sfpplus1` | Trunk | 10G SFP+ uplink |
 | Media switch | `ether2` | Trunk | Router `ether10` |
 | Media switch | `ether3` | Trusted | Radio bridge |
 | Media switch | `ether1`, `ether4` | Home | Media center devices (CoreELEC on `ether4`) |

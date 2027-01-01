@@ -372,7 +372,7 @@ module "core_switch" {
   management_vlan = local.vlans["Management"]
   admin_sources   = local.admin_sources
 
-  trunk_ports = ["sfp-sfpplus2", "sfp-sfpplus24"]
+  trunk_ports = ["sfp-sfpplus2", "sfp-sfpplus8", "sfp-sfpplus24"]
   access_ports = {
     sfp-sfpplus1  = local.vlans["Trusted"]
     sfp-sfpplus3  = local.vlans["Trusted"]
@@ -399,7 +399,7 @@ module "ethernet_switch" {
   management_vlan = local.vlans["Management"]
   admin_sources   = local.admin_sources
 
-  trunk_ports = ["ether2", "ether3", "ether4", "combo1"]
+  trunk_ports = ["ether3", "ether4", "combo1"]
   access_ports = {
     ether1 = local.vlans["Management"]
     ether5 = local.vlans["Management"]
@@ -424,7 +424,7 @@ module "office_switch" {
   management_vlan = local.vlans["Management"]
   admin_sources   = local.admin_sources
 
-  trunk_ports = ["ether1", "sfp-sfpplus1"]
+  trunk_ports = ["sfp-sfpplus1"]
   access_ports = {
     ether2 = local.vlans["Home"]
     ether3 = local.vlans["Home"]
